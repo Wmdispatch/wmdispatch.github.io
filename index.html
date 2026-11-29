@@ -1660,6 +1660,17 @@
       </div>
 
       <div class="sheet-sec">
+        <h4>Report result</h4>
+        <div class="toggle-row-ui">
+          <div class="toggle-info">
+            <div class="toggle-label-text">Show issues only</div>
+            <div class="toggle-sub-text">Mark only the points with a problem. Reports show the issues and how many there are, with no totals. No issues gives &ldquo;Fit for use, All compliant&rdquo;. Turn off to show total and OK points, and &ldquo;Not fully inspected&rdquo; when points are left unmarked.</div>
+          </div>
+          <div class="toggle-ui" id="setIssuesOnlyUI" onclick="setIssuesOnly(!issuesOnly)" data-on="true"><div class="toggle-ui-knob"></div></div>
+        </div>
+      </div>
+
+      <div class="sheet-sec">
         <h4>Learning</h4>
         <div class="toggle-label-text">The app learns from your work</div>
         <div class="toggle-sub-text" style="margin-top:4px;">On this phone, with no internet: the note wording you type, the priority you set for a point, the note chips you use most (shown first), and each vehicle's past issues (marked on its checklist).</div>
@@ -2287,7 +2298,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '58';
+const APP_VERSION = '59';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -4985,6 +4996,7 @@ async function saveCurrentInspection(reportNum) {
   // v38: the signature saved in Settings goes on every report automatically.
   const signature = getSignatureDataUrl() || savedSignature();
   inspData.signature = signature;
+  if (typeof inspData.issuesOnly !== 'boolean') inspData.issuesOnly = issuesOnly;   // v59: frozen with the report
   const rec = {
     id, reportNum, date: inspData.date,
     truckNo: inspData.truckNo, vehType: inspData.vehType, vehId: inspData.vehId,
@@ -5020,7 +5032,7 @@ function closeDrawer() {
 // month headings, a clear result chip per report, and a select mode for the
 // combined report.
 let svTab = 'reports', svSelecting = false;
-function svResult(rec) { const r = inspResult(rec.items); return [r.chip, r.cls]; }
+function svResult(rec) { const r = inspResult(rec.items, recMode(rec)); return [r.chip, r.cls]; }
 function svDay(d) { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); }
 function svMonth(d) { const x = new Date(d); return isNaN(x) ? 'Undated' : x.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); }
 function svSetTab(t) { svTab = t; renderDrawer(); }
@@ -5173,12 +5185,12 @@ function buildComboReport(recs) {
   const h2 = t => `<h2 class="rd-h2" style="color:${C}">${t}</h2>`;
   const day = d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); };
   const fl = r => (r.items || []).filter(i => i.status === 'fail');
-  const resOf = r => { const x = inspResult(r.items); return [x.text, x.col]; };
+  const resOf = r => { const x = inspResult(r.items, recMode(r)); return [x.text, x.col]; };
   const dates = recs.map(r => new Date(r.date)).filter(d => !isNaN(d)).sort((a, b) => a - b);
   const range = dates.length ? (day(dates[0]) === day(dates[dates.length - 1]) ? day(dates[0]) : day(dates[0]) + ' to ' + day(dates[dates.length - 1])) : '';
   const counts = { fit: 0, cond: 0, not: 0, inc: 0 }; let issues = 0, high = 0;
   recs.forEach(r => { const f = fl(r); issues += f.length; high += f.filter(i => itemPriority(i) === 'High').length;
-    counts[inspResult(r.items).key]++; });
+    counts[inspResult(r.items, recMode(r)).key]++; });
   const inspectors = [...new Set(recs.map(r => (r.inspData || {}).inspectorName || r.inspector).filter(x => x && x !== '—'))];
   const sig = savedSignature();
   const nVeh = new Set(recs.map(r => String(r.truckNo || '').replace(/\s+/g, '').toUpperCase())).size;   // v58 (F-6)
@@ -5196,7 +5208,7 @@ function buildComboReport(recs) {
     html += `<div class="rd-veh"><div class="rd-veh-h" style="border-color:${C}"><b>${k + 1}. ${esc(r.truckNo || '')}</b> · ${esc(r.vehType || '')}
       <span style="color:${x[1]};font-weight:800;float:right">${x[0]}</span></div>
       <div class="rd-veh-m">${esc(r.reportNum || '')} · ${esc(day(r.date))}${d.fsl ? ' · ' + esc(d.fsl) : ''}${d.driverName && d.driverName !== '—' ? ' · Driver ' + esc(d.driverName) : ''}${r.location && r.location !== '—' ? ' · ' + esc(r.location) : ''}</div>`;
-    if (!f.length) { const u = inspResult(r.items).unmarked; html += `<p class="rd-none">${u ? `No issues in the points checked. ${u} points were not checked.` : `No issues. All ${(r.items || []).length} points satisfactory.`}</p>`; }
+    if (!f.length) { html += `<p class="rd-none">${noIssuesText(inspResult(r.items, recMode(r)), (r.items || []).length)}</p>`; }
     else html += `<table class="rd-t"><tr>${th('#', '5%')}${th('Inspection point', '28%')}${th('Finding and action')}${th('Priority', '11%')}${th('Photo', '24%')}</tr>` +
       f.map((it, n) => { const lines = String(it.note || '').split('\n').map(z => z.trim()).filter(Boolean); const p = itemPriority(it);
         const ph = (it.photos || []).map(photoSrc).filter(Boolean);
@@ -5570,6 +5582,8 @@ async function triggerInstall() {
 
 function renderAppSettings() {
   renderInstallDiag();
+  const io = document.getElementById('setIssuesOnlyUI');
+  if (io) io.setAttribute('data-on', issuesOnly ? 'true' : 'false');
   const an = document.getElementById('setAutoNotesUI');
   if (an) an.setAttribute('data-on', autoIssueNotes ? 'true' : 'false');
   document.querySelectorAll('#noteLinesSeg .seg-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.val, 10) === issueNoteLines));
@@ -8265,18 +8279,34 @@ function itemPriority(it) {
 }
 // v58: one result rule everywhere (report, Saved list, combined report, server).
 // A report with points left unmarked and no issue is "Not fully inspected".
-function inspResult(its) {
+// v59: "Show issues only" (inspection by exception). Points with no problem
+// are left unmarked, so unmarked points are not counted as "not checked" and
+// the report says that only issues were recorded. Saved with each report.
+let issuesOnly = (() => { try { return localStorage.getItem('aynIssuesOnly') !== 'false'; } catch (e) { return true; } })();
+function setIssuesOnly(on) {
+  issuesOnly = !!on;
+  try { localStorage.setItem('aynIssuesOnly', issuesOnly ? 'true' : 'false'); } catch (e) {}
+  renderAppSettings();
+}
+const recMode = r => (r && r.inspData && typeof r.inspData.issuesOnly === 'boolean') ? r.inspData.issuesOnly : issuesOnly;
+const curMode = () => (typeof inspData !== 'undefined' && inspData && typeof inspData.issuesOnly === 'boolean') ? inspData.issuesOnly : issuesOnly;
+function noIssuesText(res, n) {
+  if (res.byExc) return 'All compliant.';
+  return res.unmarked ? `No issues found in the ${n - res.unmarked} points checked. ${res.unmarked} points were not checked.` : `No issues found. All ${n} points satisfactory.`;
+}
+function inspResult(its, byExc) {
   its = its || [];
+  if (byExc === undefined) byExc = issuesOnly;
   const fails = its.filter(i => i.status === 'fail');
-  const unmarked = its.filter(i => i.status !== 'ok' && i.status !== 'fail' && i.status !== 'na').length;
+  const unmarked = byExc ? 0 : its.filter(i => i.status !== 'ok' && i.status !== 'fail' && i.status !== 'na').length;
   const high = fails.filter(i => itemPriority(i) === 'High').length;
-  if (high) return { key: 'not', label: 'NOT FIT FOR USE', text: 'Not fit for use', chip: 'Not fit', cls: 'bad', col: '#B00020', high, unmarked,
+  if (high) return { key: 'not', label: 'NOT FIT FOR USE', text: 'Not fit for use', chip: 'Not fit', cls: 'bad', col: '#B00020', high, unmarked, byExc,
     sub: 'High-priority issues must be closed before operation.' + (unmarked ? ' ' + unmarked + ' points were not checked.' : '') };
-  if (fails.length) return { key: 'cond', label: 'FIT WITH CONDITIONS', text: 'Fit with conditions', chip: 'Conditions', cls: 'mid', col: '#A15C00', high, unmarked,
+  if (fails.length) return { key: 'cond', label: 'FIT WITH CONDITIONS', text: 'Fit with conditions', chip: 'Conditions', cls: 'mid', col: '#A15C00', high, unmarked, byExc,
     sub: 'Close the listed issues within the stated action.' + (unmarked ? ' ' + unmarked + ' points were not checked.' : '') };
   if (unmarked) return { key: 'inc', label: 'NOT FULLY INSPECTED', text: 'Not fully inspected', chip: 'Incomplete', cls: 'inc', col: '#5f6b66', high, unmarked,
     sub: unmarked + ' of ' + its.length + ' points were not checked. No result can be given.' };
-  return { key: 'fit', label: 'FIT FOR USE', text: 'Fit for use', chip: 'Fit for use', cls: 'ok', col: '#1D7A3E', high, unmarked, sub: 'No issues found.' };
+  return { key: 'fit', label: 'FIT FOR USE', text: 'Fit for use', chip: 'Fit for use', cls: 'ok', col: '#1D7A3E', high, unmarked, byExc, sub: byExc ? 'All compliant.' : 'No issues found.' };
 }
 const PRI_COL = { High: '#B00020', Medium: '#A15C00', Low: '#1D7A3E' };
 
@@ -8313,7 +8343,7 @@ const IMG_RE = /^(data:image\/(jpeg|jpg|png|webp|gif|svg\+xml);base64,[A-Za-z0-9
 function imgSrc(v) { const x = typeof v === 'string' ? v : (v && (v.src || v.data || v.dataUrl)) || ''; return IMG_RE.test(x) ? x : ''; }
 function photoSrc(p) { return imgSrc(p); }
 
-function rdResult(fails, its) { return inspResult(its || fails); }
+function rdResult(fails, its) { return inspResult(its || fails, curMode()); }
 
 function buildReportDoc(style) {
   const co = coGet(), C = co.color;
@@ -8349,8 +8379,8 @@ function buildReportDoc(style) {
 
   const box = (n, l, col) => `<div class="rd-box"><div class="rd-n"${col ? ` style="color:${col}"` : ''}>${n}</div><div class="rd-lab rd-up">${l}</div></div>`;
   const unmarked = items.length - oks.length - fails.length;
-  const resultRow = `<div class="rd-res">${box(oks.length + fails.length, 'Points checked' + (unmarked ? ' (' + unmarked + ' not marked)' : ''))}${box(oks.length, 'Satisfactory')}
-    ${box(fails.length, 'Issues' + (res.high ? ' (' + res.high + ' high)' : ''), fails.length ? '#B00020' : '')}
+  const resultRow = `<div class="rd-res">${res.byExc ? '' : box(oks.length + fails.length, 'Points checked' + (unmarked ? ' (' + unmarked + ' not marked)' : '')) + box(oks.length, 'Satisfactory')}
+    ${res.byExc && !fails.length ? '' : box(fails.length, (fails.length === 1 ? 'Issue' : 'Issues') + (res.high ? ' (' + res.high + ' high)' : ''), fails.length ? '#B00020' : '')}
     <div class="rd-verdict" style="border-color:${res.col};color:${res.col}"><div class="rd-lab rd-up" style="color:${res.col}">Result</div>
     <div class="rd-vl">${res.label}</div><div class="rd-vs">${res.sub}</div></div></div>`;
 
@@ -8360,7 +8390,7 @@ function buildReportDoc(style) {
     return `${esc(lines[0] || 'Not compliant.')}${lines[1] ? `<div class="rd-act">${esc(lines.slice(1).join(' '))}</div>` : ''}`;
   };
   const findings = (mode) => {
-    if (!fails.length) return `<p class="rd-none">${res.unmarked ? `No issues found in the ${items.length - res.unmarked} points checked. ${res.unmarked} points were not checked.` : `No issues found. All ${items.length} points satisfactory.`}</p>`;
+    if (!fails.length) return `<p class="rd-none">${noIssuesText(res, items.length)}</p>`;
     let h = `<table class="rd-t"><tr>${th('#', '5%')}${th('Inspection point', '29%')}${th('Finding and action')}${th('Priority', '11%')}${mode ? th('Photo', mode === 'thumbs' ? '25%' : '9%') : ''}</tr>`;
     fails.forEach(it => {
       const n = idx.get(it), ph = (it.photos || []).map(photoSrc).filter(Boolean);
@@ -8374,7 +8404,11 @@ function buildReportDoc(style) {
 
   const sections = [];
   items.forEach(it => { let s = sections.find(x => x.name === it.section); if (!s) sections.push(s = { name: it.section, all: [] }); s.all.push(it); });
-  const secSummary = `<table class="rd-t"><tr>${th('Section')}${th('Points', '12%')}${th('OK', '12%')}${th('Issues', '12%')}${th('Status', '13%')}</tr>` +
+  const secSummary = res.byExc
+    ? `<table class="rd-t"><tr>${th('Section')}${th('Issues', '14%')}${th('Status', '16%')}</tr>` +
+      sections.map(s => { const f = s.all.filter(x => x.status === 'fail').length;
+        return `<tr><td>${esc(s.name)}</td><td class="rd-c">${f || ''}</td><td class="rd-c" style="font-weight:700;color:${f ? '#B00020' : '#1D7A3E'}">${f ? 'Issues' : 'Compliant'}</td></tr>`; }).join('') + '</table>'
+    : `<table class="rd-t"><tr>${th('Section')}${th('Points', '12%')}${th('OK', '12%')}${th('Issues', '12%')}${th('Status', '13%')}</tr>` +
     sections.map(s => { const f = s.all.filter(x => x.status === 'fail').length, o = s.all.filter(x => x.status === 'ok').length;
       return `<tr><td>${esc(s.name)}</td><td class="rd-c">${s.all.length}</td><td class="rd-c">${o}</td><td class="rd-c">${f}</td><td class="rd-c" style="font-weight:700;color:${f ? '#B00020' : '#1D7A3E'}">${f ? 'Issues' : (o === s.all.length ? 'Pass' : 'Pending')}</td></tr>`; }).join('') + '</table>';
 
@@ -8405,20 +8439,20 @@ function buildReportDoc(style) {
         ${ph.length ? `<div class="rd-card-ph">${ph.map(s => `<img src="${imgSrc(s)}" alt="">`).join('')}</div>` : ''}</div>`;
     }).join('');
     const banner = `<div class="rd-banner" style="background:${res.col}"><div><div class="rd-vl">${res.label}</div><div class="rd-vs">${res.sub}</div></div>
-      <div class="rd-bn"><b>${oks.length} / ${items.length}</b><br>points satisfactory</div></div>`;
-    body = header + banner + details + h2('Findings') + (cards || `<p class="rd-none">${res.unmarked ? `No issues found in the ${items.length - res.unmarked} points checked. ${res.unmarked} points were not checked.` : `No issues found. All ${items.length} points satisfactory.`}</p>`) + prevSectionHtml(C, th, h2) + signoff;
+      ${res.byExc ? (fails.length ? `<div class="rd-bn"><b>${fails.length}</b><br>issue${fails.length === 1 ? '' : 's'}</div>` : '') : `<div class="rd-bn"><b>${oks.length} / ${items.length}</b><br>points satisfactory</div>`}</div>`;
+    body = header + banner + details + h2('Findings') + (cards || `<p class="rd-none">${noIssuesText(res, items.length)}</p>`) + prevSectionHtml(C, th, h2) + signoff;
   } else {
     let rows = '';
     sections.forEach(s => {
       rows += `<tr><td colspan="4" class="rd-sec" style="color:${C}">${esc(s.name)}</td></tr>`;
       for (let k = 0; k < s.all.length; k += 2) {
         rows += '<tr>' + s.all.slice(k, k + 2).map(it => {
-          const st = it.status === 'fail' ? ['ISSUE', '#B00020'] : it.status === 'ok' ? ['OK', '#1D7A3E'] : ['N/C', '#6B7D75'];
+          const st = it.status === 'fail' ? ['ISSUE', '#B00020'] : (it.status === 'ok' || res.byExc) ? ['OK', '#1D7A3E'] : ['N/C', '#6B7D75'];
           return `<td>${esc(it.name)}</td><td class="rd-c" style="font-weight:800;color:${st[1]};width:11%">${st[0]}</td>`;
         }).join('') + (s.all.length - k === 1 ? '<td></td><td></td>' : '') + '</tr>';
       }
     });
-    body = header + details + resultRow + h2('Checklist record (all ' + items.length + ' points)') +
+    body = header + details + resultRow + h2(res.byExc ? 'Checklist record' : 'Checklist record (all ' + items.length + ' points)') +
       `<table class="rd-t"><tr>${th('Inspection point')}${th('Result')}${th('Inspection point')}${th('Result')}</tr>${rows}</table>` +
       h2('Findings and corrective actions') + findings('ref') + prevSectionHtml(C, th, h2) + photosBlock(3) + signoff;
   }
@@ -8594,7 +8628,7 @@ function srvPayload(rec, withAll) {
   const pri = it => (typeof itemPriority === 'function' ? itemPriority(it) : 'Medium');
   const high = fails.filter(f => pri(f.it) === 'High').length;
   const ok = its.filter(x => x.status === 'ok').length;
-  const result = inspResult(its).text;
+  const result = inspResult(its, recMode(rec)).text;
   const day = String(d.date || rec.date || '').slice(0, 10);
   // Full copy for restoring a phone: signature removed, every picture
   // replaced by a short reference to the photo stored once on the server.
@@ -8915,7 +8949,7 @@ function prevSectionHtml(C, th, h2) {
   if (!p.fails.length) return h2('Previous inspection') + `<p class="rd-none">${esc(p.reportNum)}, ${esc(prevDay(p.date))}: no observations.</p>`;
   const now = {}; items.forEach(i => { now[i.name] = i.status; });
   const rows = p.fails.map((f, k) => {
-    const st = now[f.name] === 'fail' ? ['Found again', '#B00020'] : now[f.name] === 'ok' ? ['Cleared', '#1D7A3E'] : ['Not checked', '#6B7D75'];
+    const st = now[f.name] === 'fail' ? ['Found again', '#B00020'] : now[f.name] === 'ok' ? ['Cleared', '#1D7A3E'] : [curMode() ? 'Not recorded' : 'Not checked', '#6B7D75'];
     return `<tr class="rd-keep"><td class="rd-c">${k + 1}</td><td><b>${esc(f.name)}</b><div class="rd-sub">${esc(f.section)}</div></td><td>${esc(f.finding)}</td><td class="rd-c" style="font-weight:800;color:${st[1]}">${st[0]}</td></tr>`;
   }).join('');
   return h2('Previous inspection') + `<div class="rd-prevline">${esc(p.reportNum)} · ${esc(prevDay(p.date))} · ${p.fails.length} observation${p.fails.length > 1 ? 's' : ''}</div>` +
