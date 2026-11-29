@@ -788,13 +788,14 @@
     body.combo-print .rdoc .rd-thumbs img { height:20mm; }
     body.combo-print .rdoc .rd-veh { break-inside:auto; }
     body.combo-print #comboOverlay, body.combo-print #comboOverlay .combo-title,
-    body.combo-print #comboOverlay td, body.combo-print #comboOverlay .combo-veh-name,
+    body.combo-print #comboOverlay td:not(.rdoc td), body.combo-print #comboOverlay .combo-veh-name,
     body.combo-print #comboOverlay .combo-issue-name, body.combo-print #comboOverlay .combo-issue-note,
     body.combo-print #comboOverlay .db-rpt-comment { color: #111 !important; }
     body.combo-print #comboOverlay .combo-sub, body.combo-print #comboOverlay .combo-veh-meta,
     body.combo-print #comboOverlay .combo-veh-rid, body.combo-print #comboOverlay .combo-issue-sec,
-    body.combo-print #comboOverlay .combo-stat .l, body.combo-print #comboOverlay th,
+    body.combo-print #comboOverlay .combo-stat .l, body.combo-print #comboOverlay th:not(.rdoc th),
     body.combo-print #comboOverlay .db-rpt-summary { color: #555 !important; }
+    body.combo-print .rdoc th { color:#fff !important; }   /* v58 (F-5) */
     body.combo-print #comboOverlay .combo-stat, body.combo-print #comboOverlay .combo-issue,
     body.combo-print #comboOverlay .db-rpt-comment { background: #f6f6f6 !important; }
     body.combo-print #comboOverlay .combo-stat .n { color: #111 !important; }
@@ -1049,6 +1050,27 @@
   .stage-tag { position:absolute; left:14px; top:12px; z-index:2; background:#fff; border:1px solid var(--border); border-radius:6px; padding:3px 8px; color:var(--accent); }
   #stage3d { height:178px; touch-action:none; cursor:grab; }
   html.native .web-only { display:none !important; }
+  /* v58 (D-9): print is the main action on the report */
+  #printNowBtn { background:#0f6e56; border-color:#0f6e56; color:#fff; font-weight:800; }
+  /* v58 (F-12): driver behaviour on the report uses the report's own document style */
+  .rdoc .rd-db .db-rpt-block { border:.5pt solid #000; border-radius:0; padding:8px 10px; margin:10px 0; background:#fff; box-shadow:none; }
+  .rdoc .rd-db .db-rpt-title { font-family:inherit; font-size:11.5px; font-weight:800; letter-spacing:.6px; color:#1F3864; margin-bottom:6px; }
+  .rdoc .rd-db, .rdoc .rd-db * { color:#111; }
+  .rdoc .rd-db .db-rpt-title { color:#1F3864; }
+  .pri-row { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:8px 0 4px; }
+  .pri-row:empty { display:none; }
+  .pri-lbl { font-size:12.5px; font-weight:800; color:#33433d; margin-right:2px; }
+  .pri-btn { min-height:40px; min-width:68px; padding:0 12px; border-radius:10px; border:1.5px solid #c9d4cf; background:#fff; font:inherit; font-size:14px; font-weight:800; color:#33433d; cursor:pointer; }
+  .pri-btn.high.on { background:#B00020; border-color:#B00020; color:#fff; }
+  .pri-btn.medium.on { background:#A15C00; border-color:#A15C00; color:#fff; }
+  .pri-btn.low.on { background:#1D7A3E; border-color:#1D7A3E; color:#fff; }
+  .pri-why { flex-basis:100%; font-size:12px; color:#58695f; }
+  /* v58 (D-2): main checklist controls at least 44 px tall for gloved hands */
+  .status-btn { min-height:44px; min-width:64px; font-size:14px !important; }
+  .qn-chip { min-height:40px; }
+  .note-input { overflow:hidden; }
+  .del-photo { position:absolute; }
+  .del-photo::after { content:''; position:absolute; inset:-11px; }
   .st-status { overflow-wrap:anywhere; }   /* v57: a long address in a message never runs off the card */
   .unit-x { position:absolute; top:10px; right:10px; z-index:2; border:1px solid var(--line, #d5ddd9); background:#fff; color:#2c3a34;
             font:700 12.5px/1 inherit; padding:7px 11px; border-radius:999px; cursor:pointer; min-height:32px; }
@@ -1132,7 +1154,8 @@
   .rdoc th { color:#fff !important; font-weight:700; font-size:10px; }
   .rdoc .rd-c { text-align:center; } .rdoc .rd-lab { font-size:9.5px; color:#444; } .rdoc .rd-up { text-transform:uppercase; letter-spacing:.3px; }
   .rdoc .rd-sub { font-size:9px; color:#555; margin-top:1px; } .rdoc .rd-act { font-weight:700; margin-top:2px; }
-  .rdoc .rd-h2 { font-size:11.5px; font-weight:800; margin:12px 0 5px; text-transform:uppercase; letter-spacing:.6px; }
+  .rdoc .rd-h2 { font-size:11.5px; font-weight:800; margin:12px 0 5px; text-transform:uppercase; letter-spacing:.6px; break-after:avoid; page-break-after:avoid; }
+  .rdoc .rd-prevline { break-after:avoid; page-break-after:avoid; }
   .rdoc .rd-head { display:flex; align-items:center; gap:10px; border-bottom:2pt solid; padding-bottom:7px; margin-bottom:9px; flex-wrap:wrap; }
   .rdoc .rd-logo { height:32px; max-width:150px; object-fit:contain; } .rdoc .rd-coname { font-size:17px; font-weight:800; letter-spacing:1px; }
   .rdoc .rd-title { flex:1; min-width:150px; } .rdoc .rd-t1 { font-size:14px; font-weight:800; letter-spacing:.3px; } .rdoc .rd-t2 { font-size:10px; color:#444; }
@@ -1142,14 +1165,14 @@
   .rdoc .rd-verdict { flex:1.8; min-width:150px; border:1.5pt solid; padding:5px 8px; } .rdoc .rd-vl { font-size:14px; font-weight:800; } .rdoc .rd-vs { font-size:9.5px; }
   .rdoc .rd-pri { font-weight:800; cursor:pointer; }
   .rdoc .rd-tg { display:grid; grid-template-columns:repeat(auto-fit,minmax(40%,1fr)); gap:3px; }
-  .rdoc .rd-thumbs img { width:100%; height:64px; object-fit:cover; display:block; border:.5pt solid #999; }
+  .rdoc .rd-thumbs img { width:100%; height:64px; object-fit:contain; background:#fff; display:block; border:.5pt solid #999; }
   .rdoc .rd-grid { display:grid; gap:8px; } .rdoc .rd-grid.c2 { grid-template-columns:1fr 1fr; } .rdoc .rd-grid.c3 { grid-template-columns:1fr 1fr 1fr; }
-  .rdoc .rd-fig { margin:0; border:.5pt solid #000; padding:4px; break-inside:avoid; } .rdoc .rd-fig img { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; }
+  .rdoc .rd-fig { margin:0; border:.5pt solid #000; padding:4px; break-inside:avoid; } .rdoc .rd-fig img { width:100%; aspect-ratio:4/3; object-fit:contain; background:#fff; display:block; }
   .rdoc .rd-fig figcaption { font-size:9.5px; margin-top:3px; }
   .rdoc .rd-sigcell { height:42px; } .rdoc .rd-sigcell img { max-height:40px; max-width:100%; }
   .rdoc .rd-card { display:flex; gap:8px; border:.5pt solid #000; border-left:4pt solid; padding:7px; margin-bottom:7px; }
   .rdoc .rd-card-tx { flex:1; } .rdoc .rd-card-h { font-size:12.5px; font-weight:800; margin:2px 0 4px; } .rdoc .rd-card-p { margin-top:5px; font-size:9.5px; font-weight:800; cursor:pointer; }
-  .rdoc .rd-card-ph { width:40%; display:grid; grid-template-columns:repeat(auto-fit,minmax(45%,1fr)); gap:4px; align-content:start; } .rdoc .rd-card-ph img { width:100%; aspect-ratio:4/3; object-fit:cover; border:.5pt solid #000; display:block; }
+  .rdoc .rd-card-ph { width:40%; display:grid; grid-template-columns:repeat(auto-fit,minmax(45%,1fr)); gap:4px; align-content:start; } .rdoc .rd-card-ph img { width:100%; aspect-ratio:4/3; object-fit:contain; background:#fff; border:.5pt solid #000; display:block; }
   .rdoc .rd-banner { color:#fff; padding:8px 11px; display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:9px; }
   .rdoc .rd-bn { text-align:right; font-size:10px; } .rdoc .rd-bn b { font-size:16px; }
   .rdoc .rd-sec { font-weight:800; font-size:10px; text-transform:uppercase; letter-spacing:.4px; }
@@ -1280,7 +1303,7 @@
     .sv-type { font-size:13.5px; font-weight:600; color:#33453d; margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .sv-meta { font-size:12.5px; font-weight:500; color:#5f7068; margin-top:2px; }
     .sv-res { font-size:11.5px; font-weight:800; padding:2px 8px; border-radius:20px; white-space:nowrap; }
-    .sv-res.ok { background:#e3f4ea; color:#1D7A3E; } .sv-res.mid { background:#fff3e0; color:#A15C00; } .sv-res.bad { background:#fde8eb; color:#B00020; }
+    .sv-res.ok { background:#e3f4ea; color:#1D7A3E; } .sv-res.mid { background:#fff3e0; color:#A15C00; } .sv-res.bad { background:#fde8eb; color:#B00020; } .sv-res.inc { background:#eceff0; color:#4a5753; }
     .sv-res.draft { background:#eef1ef; color:#4a5a53; }
     .sv-acts { display:flex; flex-direction:column; gap:6px; align-items:stretch; }
     .sv-btn { border:1px solid var(--border); background:#fff; color:var(--accent2); border-radius:10px; padding:8px 14px; font:inherit; font-size:13.5px; font-weight:700; cursor:pointer; }
@@ -1461,7 +1484,7 @@
            oninput="onFindInput(this.value)" onfocus="onFindInput(this.value)"
            onkeydown="onFindKey(event)" aria-label="Search the fleet" />
     <button class="find-clear" id="findClear" onclick="clearFind()" aria-label="Clear search">&#10005;</button>
-    <div class="sugg" id="findSugg" role="listbox"></div>
+    <div class="sugg" id="findSugg" role="listbox" aria-label="Matching vehicles"></div>
   </div>
 
   <div class="gd-bar" id="gdBar" style="display:none;">
@@ -1647,14 +1670,14 @@
 
       <div class="sheet-sec">
         <h4>Photos</h4>
-        <div class="toggle-row-ui" style="margin-bottom:12px;">
+        <div class="toggle-row-ui web-only" style="margin-bottom:12px;">
           <div class="toggle-info">
             <div class="toggle-label-text">Save camera photos to the device</div>
             <div class="toggle-sub-text">Every shot from the in-app camera is also written out, named after the plate.</div>
           </div>
           <div class="toggle-ui" id="setAutoSaveUI" onclick="toggleSetAutoSave()" data-on="true"><div class="toggle-ui-knob"></div></div>
         </div>
-        <div id="autoSaveModeRow">
+        <div id="autoSaveModeRow" class="web-only">
           <div class="toggle-label-text" style="margin-bottom:2px;">Save method</div>
           <div class="toggle-sub-text" style="margin-bottom:8px;">Download is silent and lands in your Downloads folder. Share sheet takes one tap per photo but lets you choose &ldquo;Save to Photos&rdquo;, which is the only route to the camera roll on iPhone.</div>
           <div class="seg-choice" id="autoSaveModeSeg">
@@ -1839,7 +1862,7 @@
   <!-- v26: quick driver behavior observation (optional, tap-only, draft-safe) -->
   <div class="setup-card" id="driverBehaviorCard" style="margin-top:10px;">
     <h3 onclick="toggleDbCard()" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;margin-bottom:0;">
-      <span>&#128100; Driver Behavior</span>
+      <span>&#128100; Driver behaviour</span>
       <span id="dbSummaryBadge" style="font-size:11px;font-weight:600;color:var(--muted);">Optional &middot; tap to open</span>
     </h3>
     <div id="dbBody" style="display:none;margin-top:10px;">
@@ -1848,15 +1871,15 @@
       <textarea class="note-input" id="dbComment" placeholder="Optional short comment about the driver..." style="margin-top:8px;min-height:42px;" oninput="setDbComment(this.value)"></textarea>
     </div>
   </div>
-  <button class="btn-primary" onclick="goToFormatScreen()">&#128196; GENERATE REPORT</button>
-  <button class="btn-secondary" style="background:rgba(224,123,0,0.08);border-color:rgba(224,123,0,0.3);color:var(--accent);" onclick="saveDraft()">💾 Save as Draft</button>
+  <button class="btn-primary" onclick="goToFormatScreen()">Next: choose report style</button>
+  <button class="btn-secondary" style="background:rgba(224,123,0,0.08);border-color:rgba(224,123,0,0.3);color:var(--accent);" onclick="saveDraft()">💾 Save draft</button>
   <button class="btn-secondary" onclick="goBack()">&#8592; Back</button>
 </div>
 
 
 <!-- REPORT FORMAT SELECTION -->
 <div class="screen" id="screen-format" role="main">
-  <div class="format-screen-title">Select Report Format</div>
+  <div class="format-screen-title">Choose report style</div>
   <div class="format-screen-sub">Choose how you want the report to look. Tap one to set as default.</div>
 
   <div class="format-full-card" data-fmt="S1" onclick="selectFormat('S1')">
@@ -1865,7 +1888,7 @@
   </div>
   <div class="format-full-card" data-fmt="S2" onclick="selectFormat('S2')">
     <div class="format-card-head"><div class="format-card-letter">2</div><div class="format-card-name">Compact</div></div>
-    <div class="format-card-desc">One page. Each issue with its finding, action, priority and photos in one table. Company logo, result and your signature.</div>
+    <div class="format-card-desc">Short. Each issue with its finding, action, priority and photos in one table. Company logo, result and your signature.</div>
   </div>
   <div class="format-full-card" data-fmt="S3" onclick="selectFormat('S3')">
     <div class="format-card-head"><div class="format-card-letter">3</div><div class="format-card-name">Cards</div></div>
@@ -1912,8 +1935,8 @@
     </div>
   </div>
 
-  <button class="btn-secondary" onclick="markAllOk()" style="margin-bottom:8px;">&#10003; Mark All Points OK</button>
-  <button class="btn-primary" onclick="generateReportFromFormat()">GENERATE REPORT</button>
+  <button class="btn-secondary" onclick="markAllOk()" style="margin-bottom:8px;">&#10003; Mark all points OK</button>
+  <button class="btn-primary" onclick="generateReportFromFormat()">Generate report</button>
   <button class="btn-secondary" onclick="showScreen('screen-checklist')">&#8592; Back to Checklist</button>
 </div>
 
@@ -1988,22 +2011,39 @@
           <div class="print-tpl-desc">Navy border, formal layout for filing</div>
         </div>
       </div>
-      <button class="print-btn" id="printNowBtn" onclick="printWithTemplate()">Print / Save as PDF</button>
+      <button class="print-btn" id="printNowBtn" onclick="printWithTemplate()">Print or save as PDF</button>
       <button class="print-btn" id="saveAllPhotosBtn" onclick="downloadAllReportPhotos()" style="border-color:var(--accent);color:var(--accent);">⬇ Save All Photos</button>
     </div>
 
-    <button class="btn-secondary" onclick="newInspection()">+ New Inspection</button>
+    <button class="btn-secondary" onclick="newInspection()">+ New inspection</button>
   </div>
 </div>
 
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <!-- three.js r128 (MIT), embedded so the 3D vehicle works offline -->
 <script>
-/* v54: inside the Android app, confirm at once that this version of the app
-   opened, or the in-app updater rolls back to the last good one. */
-(function () { try { if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())
-  Capacitor.nativePromise('CapacitorUpdater', 'notifyAppReady', {}).catch(function () {}); } catch (e) {} })();
+/* v58: inside the Android app, confirm this version only once the main app
+   code has really started (window.__aynStarted, set at its end). If it never
+   starts, go back to the version built into the APK, so a broken update can
+   never trap the phone. */
+(function () { try {
+  if (!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
+  var tries = 0;
+  // v58 (C-8): the Android start screen stays until the home screen has been drawn,
+  // so the app opens in one step instead of a blank "new tab" moment.
+  var hideSplash = function () { Capacitor.nativePromise('SplashScreen', 'hide', { fadeOutDuration: 200 }).catch(function () {}); };
+  (function check() {
+    if (window.__aynStarted) {
+      Capacitor.nativePromise('CapacitorUpdater', 'notifyAppReady', {}).catch(function () {});
+      requestAnimationFrame(function () { requestAnimationFrame(hideSplash); });
+      return;
+    }
+    if (++tries < 16) { setTimeout(check, tries < 4 ? 120 : 500); return; }
+    hideSplash();
+    Capacitor.nativePromise('CapacitorUpdater', 'reset', {}).catch(function () {});
+  })();
+} catch (e) {} })();
 </script>
 <script>
 /**
@@ -2226,9 +2266,8 @@ if ('serviceWorker' in navigator &&
         });
       });
       setInterval(() => { reg.update().catch(() => {}); }, 60 * 60 * 1000);
-
-      return caches.open('fleet-inspect-shell-v2')
-        .then(c => c.add(new Request(location.href, { cache: 'reload' })));
+      // v58: removed an old extra cache that re-downloaded the whole app (1.6 MB) on every open.
+      caches.delete('fleet-inspect-shell-v2').catch(() => {});
     }).catch((e) => {
       INSTALL_DIAG.swRegistered = false;
       INSTALL_DIAG.swError = String(e && e.message ? e.message : e); _diagChanged();
@@ -2248,7 +2287,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '57';
+const APP_VERSION = '58';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -2279,12 +2318,12 @@ async function nativeCheckUpdate(say) {
     let b = (list.bundles || []).find(x => x.version === String(v.version) && x.status !== 'error');
     if (!b) {
       const rr = await fetch(UPDATE_RELEASE_API + v.version, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+      if (rr.status === 403 || rr.status === 429) throw new Error('busy');
       const rel = rr.ok ? await rr.json() : null;
       const asset = rel && (rel.assets || []).find(a => a.name === 'www.zip');
       if (!asset || !/^sha256:[0-9a-f]{64}$/.test(asset.digest || '')) throw new Error('prep');
       b = await nu('download', { url: asset.browser_download_url, version: String(v.version), checksum: asset.digest.slice(7) });
     }
-    await nu('next', { id: b.id }).catch(() => {});            // used at the next start even if not tapped
     _nuReady = () => nu('set', { id: b.id });                  // reloads into the new version
     showUpdateBanner(_nuReady);
     say('Version ' + v.version + ' is ready. Tap Update now at the bottom.');
@@ -2292,6 +2331,7 @@ async function nativeCheckUpdate(say) {
     // v57: short, plain messages; the technical reason goes to the log only.
     try { console.warn('update failed', e); } catch (x) {}
     say(e && e.message === 'prep' ? 'A new version is being prepared. Try again in a few minutes.'
+      : e && e.message === 'busy' ? 'GitHub is busy right now. The app will try again later.'
       : !navigator.onLine ? 'No internet. Connect and check again.'
       : 'Could not download the update. It will try again later.');
   } finally { _nuBusy = false; }
@@ -2376,7 +2416,13 @@ function showUpdateBanner(worker) {
     btn.onclick = () => {
       btn.disabled = true; btn.textContent = 'Updating\u2026';
       _updateRequested = true;
-      if (typeof worker === 'function') { worker(); return; }      // v54: Android app update
+      if (typeof worker === 'function') {                       // v54: Android app update
+        Promise.resolve().then(worker).catch(() => {                // v58: never stuck on "Updating…"
+          btn.disabled = false; btn.textContent = 'Update now'; _updateRequested = false;
+          showToast('The update could not be applied. Try again later.');
+        });
+        return;
+      }
       try { worker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
       setTimeout(() => location.reload(), 1500);
     };
@@ -2796,7 +2842,7 @@ function startInspection() {
   applyFleetEdits();   // v35: card edits back to the fleet list, if ticked
   const vehRaw = document.getElementById('vehType').value.trim();
   const truckNo = document.getElementById('truckNo').value.trim();
-  if (!vehRaw) { alert('Please select a vehicle or equipment type'); return; }
+  if (!vehRaw) { showToast('Search for a vehicle first, or tap "Enter it manually".'); const f = document.getElementById('fleetFind'); if (f) f.focus(); return; }   // v58 (D-18)
   if (!truckNo) { alert('Please enter unit / vehicle number'); return; }
   // Public build: no built-in inspector, so the first inspection on a phone asks for it once.
   const inspEl0 = document.getElementById('inspectorName');
@@ -2873,7 +2919,7 @@ function startInspection() {
     inspectorName: document.getElementById('inspectorName').value || '—',
     location: document.getElementById('location').value || '—',
     fsl: (document.getElementById('fslInput') && document.getElementById('fslInput').value.trim()) || '',
-    make: (document.getElementById('vehMake') && document.getElementById('vehMake').value.trim()) || '',    date: document.getElementById('inspDate').value || new Date().toISOString().slice(0,16),
+    make: (document.getElementById('vehMake') && document.getElementById('vehMake').value.trim()) || '',    date: inspDateNow(),
     odometer: (document.getElementById('odometer') && document.getElementById('odometer').value.trim()) || '',
   };
 
@@ -2966,7 +3012,7 @@ function buildChecklist() {
       el.className = 'check-item'; el.id = `item-${gi}`;
       el.innerHTML = `
         <div class="item-top">
-          <div class="item-name">${item.name}</div>
+          <div class="item-name">${esc(item.name)}</div>
           <div class="status-btns">
             <button class="status-btn ok" onclick="setStatus(${gi},'ok')">&#10003; OK</button>
             <button class="status-btn fail" onclick="setStatus(${gi},'fail')">&#10007; Issue</button>
@@ -2976,6 +3022,7 @@ function buildChecklist() {
           <div class="qn-row" id="qn-${gi}"></div>
           <textarea class="note-input" id="note-${gi}" placeholder="Tap a chip above, or describe the issue" oninput="setNote(${gi},this.value)"></textarea>
           <div class="note-hint" id="nh-${gi}"></div>
+          <div class="pri-row" id="pri-${gi}"></div>
           <div class="photo-row" id="photos-${gi}"></div>
           <div class="cam-btn-row">
             <button class="cam-btn" onclick="openCameraMulti(${gi})">&#128247; Camera</button>
@@ -3081,7 +3128,7 @@ function buildDriverBehaviorHtml(db, driverName) {
     ? `<div class="db-rpt-summary">Overall: ${good} of ${rated} observed points satisfactory${good === rated ? ' — driver demonstrated competent, safe behavior' : ''}.</div>`
     : '';
   return `<div class="db-rpt-block">
-    <div class="db-rpt-title">Driver Behavior Observation${driverName ? ' — ' + esc(driverName) : ''}</div>
+    <div class="db-rpt-title">Driver behaviour observation${driverName ? ' — ' + esc(driverName) : ''}</div>
     ${rows}${summary}
     ${comment ? `<div class="db-rpt-comment">&#128172; ${esc(comment)}</div>` : ''}
   </div>`;
@@ -3166,7 +3213,25 @@ function setStatus(i, status) {
   saveSessionSnapshot();     // ← auto-save on every change
 }
 
-function setNote(i, val) { items[i].note = val; learnIssueNote(i, val); saveSessionSnapshot(); }
+function setNote(i, val) { items[i].note = val; learnIssueNote(i, val); saveSessionSnapshot(); renderPri(i); noteFit(i); }
+// v58 (D-3): priority is visible and set right in the checklist, because it decides Fit / Not fit.
+function renderPri(i) {
+  const row = document.getElementById('pri-' + i), it = items[i];
+  if (!row || !it) return;
+  if (it.status !== 'fail') { row.innerHTML = ''; return; }
+  const cur = itemPriority(it), set = /^(High|Medium|Low)$/.test(it.priority || '');
+  row.innerHTML = '<span class="pri-lbl">Priority</span>' + ['High', 'Medium', 'Low'].map(p =>
+    `<button type="button" class="pri-btn ${p.toLowerCase()}${p === cur ? ' on' : ''}" aria-pressed="${p === cur}" onclick="setItemPriority(${i},'${p}')">${p}</button>`).join('') +
+    `<span class="pri-why">${cur === 'High' ? 'Not fit for use until fixed' : cur === 'Medium' ? 'Fit with conditions' : 'Minor'}${set ? '' : ' (suggested)'}</span>`;
+}
+function setItemPriority(i, p) {
+  const it = items[i]; if (!it) return;
+  it.priority = p;
+  if (typeof learnPriority === 'function') learnPriority(it.name, p);
+  renderPri(i); saveSessionSnapshot();
+}
+// v58 (D-7): the note box grows with its text, so the action line is never hidden.
+function noteFit(i) { const t = document.getElementById('note-' + i); if (t) { t.style.height = 'auto'; t.style.height = Math.max(54, t.scrollHeight + 2) + 'px'; } }
 
 // ═══════════════════════════════════════════════════════════════════════════
 // v35 — SMART ISSUE NOTES
@@ -3364,6 +3429,7 @@ function learnIssueNote(i, val) {
 }
 
 function renderQuickNotes(i) {
+  renderPri(i); setTimeout(() => noteFit(i), 0);
   const row = document.getElementById('qn-' + i);
   if (!row || !items[i]) return;
   const details = document.getElementById('details-' + i);
@@ -3539,7 +3605,7 @@ function renderPhotos(i) {
   if (saveBtn) saveBtn.style.display = items[i].photos.length > 0 ? 'flex' : 'none';
 }
 
-function delPhoto(i, pi) { items[i].photos.splice(pi,1); renderPhotos(i); saveSessionSnapshot(); }
+function delPhoto(i, pi) { if (!confirm('Delete this photo?')) return; items[i].photos.splice(pi,1); renderPhotos(i); saveSessionSnapshot(); }   // v58 (D-5): asks first
 
 // ─── SAVE PHOTO TO GALLERY ───────────────────────────────────────────────────
 function savePhoto(dataUrl, filename) {
@@ -3768,7 +3834,7 @@ function renderPbGrid() {
     const card = document.createElement('div');
     card.className = 'pb-photo-card' + (isAssigned ? ' assigned' : '');
     card.innerHTML = `
-      <img src="${pb.src}" alt="Bank photo ${pi + 1}" onerror="this.style.display='none'">
+      <img src="${imgSrc(pb.src)}" alt="Bank photo ${pi + 1}" onerror="this.style.display='none'">
       <button class="pb-del-btn" aria-label="Delete this photo" onclick="pbDelete(${pi})">×</button>
       <div class="pb-photo-actions">
         <button class="pb-assign-pick-btn${isAssigned ? ' is-assigned' : ''}" onclick="openPbPicker(${pi})">
@@ -4177,7 +4243,10 @@ function applyPhotoBank() {
         const all  = await idbReq(s.getAllKeys());
         const keys = prefix ? all.filter(k => k.startsWith(prefix)) : all;
         return {keys, prefix};
-      } catch(e) { return {keys: [], prefix}; }
+      } catch(e) {
+        if (!window._listWarned) { window._listWarned = true; try { showToast('Could not read saved reports from phone storage. Close and reopen the app.'); } catch (x) {} }
+        return {keys: [], prefix, error: true};
+      }
     }
   };
 }());
@@ -4196,7 +4265,7 @@ function draftKeyForUnit(unit) {
   return 'draft:' + String(unit || 'unknown').replace(/[^a-z0-9_-]/gi, '_');
 }
 
-async function saveDraft() {
+async function saveDraft(quiet) {
   try {
     const id = _activeDraftId || draftKeyForUnit(inspData.truckNo);
     _activeDraftId = id;
@@ -4223,10 +4292,11 @@ async function saveDraft() {
     const done = items.filter(x=>x.status!==null).length;
     const sub = document.getElementById('draftBarSub');
     if (sub) sub.textContent = `Saved at ${new Date().toLocaleTimeString('en-SA',{hour:'2-digit',minute:'2-digit'})} · ${done}/${items.length} checked`;
-    showToast(revision > 1
+    if (!quiet) showToast(revision > 1
       ? `✅ Draft updated (rev ${revision}) — you can resume later`
       : '✅ Draft saved — you can resume later');
-  } catch(e) { showToast('Could not save draft: ' + e.message); }
+    return true;
+  } catch(e) { showToast('Could not save draft: ' + e.message); return false; }
 }
 
 async function loadDrafts() {
@@ -4464,7 +4534,7 @@ let _generatingReport = false;
 // v31: remembers the button's real label so the busy state restores it verbatim
 // instead of hard-coding a different string (the old code silently renamed the
 // button from "GENERATE REPORT" to "📄 GENERATE REPORT" on first use).
-let GEN_BTN_LABEL = 'GENERATE REPORT';
+let GEN_BTN_LABEL = 'Generate report';
 
 function selectFormat(f) {
   selectedFormat = f;
@@ -4621,6 +4691,8 @@ async function generateReportFromFormat() {
 
     // Commit the counter only after the save succeeded.
     commitReportNumber(inspData.vehId);
+    // v58: the draft this report came from is finished; remove it so it cannot be finished twice.
+    if (_activeDraftId) { try { await window.storage.delete(_activeDraftId); } catch (e) {} _activeDraftId = null; }
 
     buildReport(fmt);
     document.querySelectorAll('.rfmt-btn').forEach(b => b.classList.toggle('active', b.dataset.rfmt === fmt));
@@ -4815,7 +4887,7 @@ function buildFormatA(failItems, okItems) {
       const photos = Array.isArray(item.photos) ? item.photos : [];
       const cols = photos.length === 1 ? 'one' : photos.length === 2 ? 'two' : photos.length === 3 ? 'three' : photos.length > 3 ? 'many' : '';
       const ph = photos.length > 0
-        ? `<div class="photo-grid ${cols}">${photos.map((s, pi) => `<div><img src="${s}" alt="Photo ${pi+1} for issue: ${esc(item.name)}" onerror="this.style.display='none'"><div class="photo-save-row"><a class="photo-save-link" href="${s}" download="issue_${safeFileName(inspData.truckNo)}_${idx+1}_p${pi+1}.jpg">⬇ Save Photo ${pi+1}</a></div></div>`).join('')}</div>`
+        ? `<div class="photo-grid ${cols}">${photos.map((s, pi) => `<div><img src="${imgSrc(s)}" alt="Photo ${pi+1} for issue: ${esc(item.name)}" onerror="this.style.display='none'"><div class="photo-save-row"><a class="photo-save-link" href="${s}" download="issue_${safeFileName(inspData.truckNo)}_${idx+1}_p${pi+1}.jpg">⬇ Save Photo ${pi+1}</a></div></div>`).join('')}</div>`
         : '';
       const gi = items.indexOf(item);   // v26: global index for note editing
       const noteHtml = item.note
@@ -4849,7 +4921,7 @@ function buildFormatB() {
     // Photos for failed items
     if (it.status === 'fail' && it.photos && it.photos.length > 0) {
       const cols = it.photos.length === 1 ? 'one' : it.photos.length === 2 ? 'two' : 'many';
-      html += `<tr><td colspan="4"><div class="photo-grid ${cols}" style="margin:6px 0 10px;">${it.photos.map((s,pi)=>`<div><img src="${s}" alt="Inspection photo" onerror="this.style.display='none'"><div class="photo-save-row"><a class="photo-save-link" href="${s}" download="photo_${num}_p${pi+1}.jpg">⬇ Save</a></div></div>`).join('')}</div></td></tr>`;
+      html += `<tr><td colspan="4"><div class="photo-grid ${cols}" style="margin:6px 0 10px;">${it.photos.map((s,pi)=>`<div><img src="${imgSrc(s)}" alt="Inspection photo" onerror="this.style.display='none'"><div class="photo-save-row"><a class="photo-save-link" href="${s}" download="photo_${num}_p${pi+1}.jpg">⬇ Save</a></div></div>`).join('')}</div></td></tr>`;
     }
   });
   html += '</tbody></table>';
@@ -4863,7 +4935,7 @@ function buildFormatC(failItems) {
     const photos = Array.isArray(it.photos) ? it.photos : [];
     const cols = photos.length === 1 ? 'one' : photos.length === 2 ? 'two' : photos.length >= 3 ? 'many' : '';
     const ph = photos.length > 0
-      ? `<div class="photo-grid ${cols}" style="margin-top:8px;">${photos.map((s,pi)=>`<div><img src="${s}" alt="Photo for issue ${i+1}" onerror="this.style.display='none'"><div class="photo-save-row"><a class="photo-save-link" href="${s}" download="issue_${i+1}_p${pi+1}.jpg">⬇ Save</a></div></div>`).join('')}</div>`
+      ? `<div class="photo-grid ${cols}" style="margin-top:8px;">${photos.map((s,pi)=>`<div><img src="${imgSrc(s)}" alt="Photo for issue ${i+1}" onerror="this.style.display='none'"><div class="photo-save-row"><a class="photo-save-link" href="${s}" download="issue_${i+1}_p${pi+1}.jpg">⬇ Save</a></div></div>`).join('')}</div>`
       : '';
     const gi = items.indexOf(it);   // v26: global index for note editing
     const noteHtml = it.note
@@ -4887,7 +4959,7 @@ function buildFormatD() {
     // Fix 3: photos for failed items
     if (it.status === 'fail' && it.photos && it.photos.length > 0) {
       const cols = it.photos.length === 1 ? 'one' : it.photos.length === 2 ? 'two' : 'many';
-      html += `<div style="padding:6px 10px 10px 38px;"><div class="photo-grid ${cols}">${it.photos.map((s,pi)=>`<div><img src="${s}" alt="Inspection photo" onerror="this.style.display='none'"><div class="photo-save-row"><a class="photo-save-link" href="${s}" download="photo_p${pi+1}.jpg">⬇ Save</a></div></div>`).join('')}</div></div>`;
+      html += `<div style="padding:6px 10px 10px 38px;"><div class="photo-grid ${cols}">${it.photos.map((s,pi)=>`<div><img src="${imgSrc(s)}" alt="Inspection photo" onerror="this.style.display='none'"><div class="photo-save-row"><a class="photo-save-link" href="${s}" download="photo_p${pi+1}.jpg">⬇ Save</a></div></div>`).join('')}</div></div>`;
     }
   });
   return html || '<div style="text-align:center;padding:20px;color:var(--muted);">No items to display.</div>';
@@ -4905,7 +4977,7 @@ async function saveCurrentInspection(reportNum) {
     name: it.name, section: it.section, status: it.status,
     note: it.note, photos: it.photos || [], specific: it.specific,
     custom: !!it.custom, autoNote: !!it.autoNote,   // v26
-    priority: it.priority || ''                     // v38
+    priority: it.status === 'fail' ? itemPriority(it) : (it.priority || '')   // v58: frozen at save, so a saved report never changes later
   }));
 
   const id = 'insp:' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);  // BUG NEW-6 FIXED: added random suffix
@@ -4926,6 +4998,8 @@ async function saveCurrentInspection(reportNum) {
   };
 
   await window.storage.set(id, JSON.stringify(rec));
+  // v58: ask the phone to keep this app's storage so reports are never cleared to make room.
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); } catch (e) {}
   inspData.id = id; // only set so editReportId can update it after a confirmed successful save
   // ── Clear session snapshot — this inspection is now fully saved ──
   clearSessionSnapshot();
@@ -4946,11 +5020,7 @@ function closeDrawer() {
 // month headings, a clear result chip per report, and a select mode for the
 // combined report.
 let svTab = 'reports', svSelecting = false;
-function svResult(rec) {
-  const fails = (rec.items || []).filter(i => i.status === 'fail');
-  if (!fails.length) return ['Fit for use', 'ok'];
-  return fails.some(i => itemPriority(i) === 'High') ? ['Not fit', 'bad'] : ['Conditions', 'mid'];
-}
+function svResult(rec) { const r = inspResult(rec.items); return [r.chip, r.cls]; }
 function svDay(d) { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); }
 function svMonth(d) { const x = new Date(d); return isNaN(x) ? 'Undated' : x.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); }
 function svSetTab(t) { svTab = t; renderDrawer(); }
@@ -4997,12 +5067,12 @@ async function renderDrawer() {
       }
       if (!saved.length) html += '<div class="sv-empty">No reports yet. Finished inspections appear here.</div>';
       let month = '';
-      saved.forEach(rec => {
+      saved.forEach(rec => { try {   // v58: one damaged record no longer hides the whole list
         const m = svMonth(rec.date);
         if (m !== month) { month = m; html += `<div class="sv-month">${esc(m)}</div>`; }
         const res = svResult(rec), d = rec.inspData || {};
         const q = [rec.truckNo, rec.reportNum, rec.location, rec.vehType, d.driverName, d.fsl].join(' ').toLowerCase().replace(/\s+/g, '');
-        const n = rec.failCount || 0;
+        const n = Number(rec.failCount) || 0;
         html += `<div class="sv-row" data-q="${esc(q)}">
           ${svSelecting ? `<label class="sv-check"><input type="checkbox" class="combo-check" data-key="${esc(rec.id)}" ${comboSelection.has(rec.id) ? 'checked' : ''} aria-label="Include in combined report"></label>` : ''}
           <div class="sv-main">
@@ -5014,7 +5084,11 @@ async function renderDrawer() {
             <button class="sv-btn pri drawer-action-btn" data-action="view-report" data-key="${esc(rec.id)}">Open</button>
             <button class="sv-icon drawer-action-btn" data-action="delete-saved" data-key="${esc(rec.id)}" aria-label="Delete report">&#128465;</button></div>`}
         </div>`;
-      });
+      } catch (e) {
+        html += `<div class="sv-row"><div class="sv-main"><div class="sv-top"><span class="sv-plate">Damaged record</span></div>
+          <div class="sv-meta">This saved report cannot be read.</div></div>
+          <div class="sv-acts"><button class="sv-icon drawer-action-btn" data-action="delete-saved" data-key="${esc(String(rec && rec.id || ''))}" aria-label="Delete damaged record">&#128465;</button></div></div>`;
+      } });
     } else {
       if (!drafts.length) html += '<div class="sv-empty">No drafts. Use Save draft during an inspection.</div>';
       let month = '';
@@ -5099,21 +5173,22 @@ function buildComboReport(recs) {
   const h2 = t => `<h2 class="rd-h2" style="color:${C}">${t}</h2>`;
   const day = d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); };
   const fl = r => (r.items || []).filter(i => i.status === 'fail');
-  const resOf = r => { const f = fl(r); return !f.length ? ['Fit for use', '#1D7A3E'] : f.some(i => itemPriority(i) === 'High') ? ['Not fit for use', '#B00020'] : ['Fit with conditions', '#A15C00']; };
+  const resOf = r => { const x = inspResult(r.items); return [x.text, x.col]; };
   const dates = recs.map(r => new Date(r.date)).filter(d => !isNaN(d)).sort((a, b) => a - b);
   const range = dates.length ? (day(dates[0]) === day(dates[dates.length - 1]) ? day(dates[0]) : day(dates[0]) + ' to ' + day(dates[dates.length - 1])) : '';
-  const counts = { fit: 0, cond: 0, not: 0 }; let issues = 0, high = 0;
+  const counts = { fit: 0, cond: 0, not: 0, inc: 0 }; let issues = 0, high = 0;
   recs.forEach(r => { const f = fl(r); issues += f.length; high += f.filter(i => itemPriority(i) === 'High').length;
-    const x = resOf(r)[0]; if (x === 'Fit for use') counts.fit++; else if (x === 'Not fit for use') counts.not++; else counts.cond++; });
+    counts[inspResult(r.items).key]++; });
   const inspectors = [...new Set(recs.map(r => (r.inspData || {}).inspectorName || r.inspector).filter(x => x && x !== '—'))];
   const sig = savedSignature();
-  const brand = co.logo ? `<img class="rd-logo" src="${co.logo}" alt="">` : (co.name ? `<div class="rd-coname" style="color:${C}">${esc(co.name)}</div>` : '');
+  const nVeh = new Set(recs.map(r => String(r.truckNo || '').replace(/\s+/g, '').toUpperCase())).size;   // v58 (F-6)
+  const brand = co.logo ? `<img class="rd-logo" src="${imgSrc(co.logo)}" alt="">` : (co.name ? `<div class="rd-coname" style="color:${C}">${esc(co.name)}</div>` : '');
   let html = `<div class="rd-head" style="border-color:${C}">${brand}
     <div class="rd-title"><div class="rd-t1">FLEET INSPECTION SUMMARY</div>${co.dept ? `<div class="rd-t2">${esc(co.dept)}</div>` : ''}</div>
     <table class="rd-docbox"><tr><td class="rd-lab">Period</td><td><b>${esc(range)}</b></td></tr>
-    <tr><td class="rd-lab">Vehicles</td><td>${recs.length}</td></tr><tr><td class="rd-lab">Issued</td><td>${esc(day(new Date()))}</td></tr></table></div>`;
+    <tr><td class="rd-lab">Reports</td><td>${recs.length} (${nVeh} vehicle${nVeh === 1 ? '' : 's'})</td></tr><tr><td class="rd-lab">Issued</td><td>${esc(day(new Date()))}</td></tr></table></div>`;
   const box = (n, l, col) => `<div class="rd-box"><div class="rd-n"${col ? ` style="color:${col}"` : ''}>${n}</div><div class="rd-lab rd-up">${l}</div></div>`;
-  html += `<div class="rd-res">${box(recs.length, 'Vehicles')}${box(counts.fit, 'Fit for use', '#1D7A3E')}${box(counts.cond, 'With conditions', '#A15C00')}${box(counts.not, 'Not fit for use', '#B00020')}${box(issues, 'Issues' + (high ? ' (' + high + ' high)' : ''), issues ? '#B00020' : '')}</div>`;
+  html += `<div class="rd-res">${box(recs.length, recs.length === 1 ? 'Report' : 'Reports')}${box(counts.fit, 'Fit for use', '#1D7A3E')}${box(counts.cond, 'With conditions', '#A15C00')}${box(counts.not, 'Not fit for use', '#B00020')}${counts.inc ? box(counts.inc, 'Not fully inspected', '#5f6b66') : ''}${box(issues, 'Issues' + (high ? ' (' + high + ' high)' : ''), issues ? '#B00020' : '')}</div>`;
   html += h2('Summary') + `<table class="rd-t"><tr>${th('#', '5%')}${th('Report no.', '20%')}${th('Date', '13%')}${th('Plate', '12%')}${th('Vehicle type')}${th('Site', '12%')}${th('Issues', '8%')}${th('Result', '15%')}</tr>` +
     recs.map((r, k) => { const x = resOf(r); return `<tr><td class="rd-c">${k + 1}</td><td>${esc(r.reportNum || '')}</td><td>${esc(day(r.date))}</td><td><b>${esc(r.truckNo || '')}</b></td><td>${esc(r.vehType || '')}</td><td>${esc(r.location && r.location !== '—' ? r.location : '')}</td><td class="rd-c">${fl(r).length}</td><td style="font-weight:800;color:${x[1]}">${x[0]}</td></tr>`; }).join('') + '</table>';
   recs.forEach((r, k) => {
@@ -5121,7 +5196,7 @@ function buildComboReport(recs) {
     html += `<div class="rd-veh"><div class="rd-veh-h" style="border-color:${C}"><b>${k + 1}. ${esc(r.truckNo || '')}</b> · ${esc(r.vehType || '')}
       <span style="color:${x[1]};font-weight:800;float:right">${x[0]}</span></div>
       <div class="rd-veh-m">${esc(r.reportNum || '')} · ${esc(day(r.date))}${d.fsl ? ' · ' + esc(d.fsl) : ''}${d.driverName && d.driverName !== '—' ? ' · Driver ' + esc(d.driverName) : ''}${r.location && r.location !== '—' ? ' · ' + esc(r.location) : ''}</div>`;
-    if (!f.length) html += `<p class="rd-none">No issues. All ${(r.items || []).length} points satisfactory.</p>`;
+    if (!f.length) { const u = inspResult(r.items).unmarked; html += `<p class="rd-none">${u ? `No issues in the points checked. ${u} points were not checked.` : `No issues. All ${(r.items || []).length} points satisfactory.`}</p>`; }
     else html += `<table class="rd-t"><tr>${th('#', '5%')}${th('Inspection point', '28%')}${th('Finding and action')}${th('Priority', '11%')}${th('Photo', '24%')}</tr>` +
       f.map((it, n) => { const lines = String(it.note || '').split('\n').map(z => z.trim()).filter(Boolean); const p = itemPriority(it);
         const ph = (it.photos || []).map(photoSrc).filter(Boolean);
@@ -5129,8 +5204,9 @@ function buildComboReport(recs) {
     html += '</div>';
   });
   html += `<div class="rd-keep rd-signoff">${h2('Sign-off')}<table class="rd-t"><tr>${th('Role', '22%')}${th('Name')}${th('Signature', '34%')}${th('Date', '16%')}</tr>
-    <tr><td>Inspector</td><td>${esc(inspectors.join(', '))}</td><td class="rd-sigcell">${sig ? `<img src="${sig}" alt="Signature">` : ''}</td><td>${esc(day(new Date()))}</td></tr></table></div>
-    <div class="rd-foot"><span>${esc(co.name ? co.name + ' · ' : '')}Fleet inspection summary · ${recs.length} vehicles</span><span>${esc(range)}</span></div>`;
+    <tr><td>Compiled by</td><td>${esc(localStorage.getItem('savedInspectorName') || inspectors[0] || '')}</td><td class="rd-sigcell">${sig ? `<img src="${imgSrc(sig)}" alt="Signature">` : ''}</td><td>${esc(day(new Date()))}</td></tr></table>
+    ${inspectors.length ? `<p class="rd-sub" style="margin-top:4px">The reports in this summary were inspected and signed by: ${esc(inspectors.join(', '))}.</p>` : ''}</div>
+    <div class="rd-foot"><span>${esc(co.name ? co.name + ' · ' : '')}Fleet inspection summary · ${recs.length} report${recs.length === 1 ? '' : 's'}</span><span>${esc(range)}</span></div>`;
   document.getElementById('comboContent').innerHTML = `<div class="rdoc rdoc-combo">${rdHeads(html)}</div>`;
 }
 
@@ -5143,6 +5219,8 @@ function printComboReport() {
 
 function closeComboReport() {
   document.getElementById('comboOverlay').classList.remove('open');
+  svSelecting = false; if (typeof clearComboSelection === 'function') clearComboSelection();   // v58 (D-10)
+  const c = document.getElementById('comboContent'); if (c) c.innerHTML = '';   // v58: free the photos it held
 }
 
 function toggleGroup(id) {
@@ -5169,16 +5247,23 @@ async function viewSavedReport(storageKey) {
     updatePbBadge();
     rebuildChecklistPreserveState();                 // v31 C-3: DOM must match the loaded items[]
     closeDrawer();
-    buildReport(rec.format || 'A');
+    selectedFormat = /^S[1-4]$/.test(rec.format || '') ? rec.format : 'S2';   // v58 (F-13): stay in this report's style
+    buildReport(selectedFormat);
     document.querySelectorAll('.rfmt-btn').forEach(b => b.classList.toggle('active', b.dataset.rfmt === (rec.format||'A')));
     showScreen('screen-report');
   } catch(e) { showToast('Could not load report'); }
 }
 
 async function deleteSaved(storageKey) {
-  if (!confirm('Delete this saved inspection?')) return;
+  let label = 'this report';
+  try { const r = await window.storage.get(storageKey); const x = r && r.value && JSON.parse(r.value); if (x) label = 'report ' + (x.reportNum || '') + (x.truckNo ? ' (' + x.truckNo + ')' : ''); } catch (e) {}
+  const online = typeof srvConn === 'function' && !!srvConn() && storageKey.startsWith('insp:');
+  if (!confirm('Delete ' + label + '?\n\nIt is removed from this phone' + (online ? ' and from your dashboard' : '') + '. This cannot be undone.')) return;   // v58 (D-11)
   try {
     await window.storage.delete(storageKey);
+    // v58 (G-7): tell the server too, so the dashboard and workshop drop it (sent when online).
+    if (online) { const dq = srvJson('aynServerDeletes', {}); dq[storageKey] = 1; srvSave('aynServerDeletes', dq);
+      const q = srvJson(SRV_QUEUE, {}); delete q[storageKey]; srvSave(SRV_QUEUE, q); setTimeout(() => srvSync(false), 500); }
     renderDrawer();
     showToast('Deleted');
   } catch(e) {}
@@ -5211,7 +5296,7 @@ async function exportAllReports() {
     };
     const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
-    const stamp = new Date().toISOString().slice(0, 10);
+    const stamp = localStamp().slice(0, 10);
     const a = document.createElement('a');
     a.href = url;
     a.download = `fleet_inspections_backup_${stamp}.json`;
@@ -5226,6 +5311,42 @@ async function exportAllReports() {
   }
 }
 
+// v58: every report that comes from outside this phone (backup file, server,
+// Drive) is checked and cleaned before it is stored: text stays text, photos
+// and signatures must be real images, unknown shapes are refused.
+function cleanRecord(rec) {
+  if (!rec || typeof rec !== 'object' || typeof rec.id !== 'string' || !/^insp:[\w.:-]{1,80}$/.test(rec.id)) return null;
+  const str = v => (v === null || v === undefined) ? '' : (typeof v === 'string' ? v : (typeof v === 'number' || typeof v === 'boolean') ? String(v) : '');
+  const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
+  const cleanObj = (o, depth) => {
+    if (o === null || typeof o !== 'object' || depth > 4) return {};
+    const out = Array.isArray(o) ? [] : {};
+    for (const k of Object.keys(o).slice(0, 400)) {
+      const v = o[k];
+      if (typeof v === 'string') out[k] = /^(data:|blob:)/.test(v) ? imgSrc(v) : v;
+      else if (typeof v === 'number' || typeof v === 'boolean' || v === null) out[k] = v;
+      else if (typeof v === 'object') out[k] = cleanObj(v, depth + 1);
+    }
+    return out;
+  };
+  if (!Array.isArray(rec.items)) return null;
+  const items = rec.items.slice(0, 400).filter(it => it && typeof it === 'object').map(it => ({
+    name: str(it.name), section: str(it.section),
+    status: ['ok', 'fail', 'na'].includes(it.status) ? it.status : null,
+    note: str(it.note), photos: (Array.isArray(it.photos) ? it.photos : []).map(imgSrc).filter(Boolean),
+    specific: !!it.specific, custom: !!it.custom, autoNote: !!it.autoNote,
+    priority: /^(High|Medium|Low)$/.test(it.priority) ? it.priority : ''
+  }));
+  const out = cleanObj(rec, 0);
+  Object.assign(out, {
+    id: rec.id, reportNum: str(rec.reportNum), date: str(rec.date), truckNo: str(rec.truckNo), vehType: str(rec.vehType),
+    vehId: str(rec.vehId), inspector: str(rec.inspector), location: str(rec.location), format: str(rec.format),
+    okCount: num(rec.okCount), failCount: num(rec.failCount), total: num(rec.total),
+    signature: imgSrc(rec.signature), items, inspData: cleanObj(rec.inspData || {}, 0)
+  });
+  if (rec.isDraft) out.isDraft = true;
+  return out;
+}
 async function importReportsFromFile(input) {
   const file = input && input.files && input.files[0];
   if (!file) return;
@@ -5242,11 +5363,16 @@ async function importReportsFromFile(input) {
 
     let added = 0, skipped = 0;
     for (const rec of reports) {
-      if (!rec || !rec.id || typeof rec.id !== 'string' || !rec.id.startsWith('insp:')) { skipped++; continue; }
-      if (existing.has(rec.id)) { skipped++; continue; }
-      try { await window.storage.set(rec.id, JSON.stringify(rec)); existing.add(rec.id); added++; }
+      const clean = cleanRecord(rec);
+      if (!clean) { skipped++; continue; }
+      if (existing.has(clean.id)) { skipped++; continue; }
+      try { await window.storage.set(clean.id, JSON.stringify(clean)); existing.add(clean.id); added++; }
       catch (e) { skipped++; }
     }
+    // v58 (B-7): never issue again a number the backup had already used.
+    Object.entries((data && data.counters) || {}).forEach(([k, v]) => {
+      if (/^reportCounter_[A-Z]{2}_\d{4}$/.test(k)) { const n = parseInt(v, 10) || 0; if (n > (parseInt(localStorage.getItem(k), 10) || 0)) localStorage.setItem(k, String(n)); }
+    });
     // Re-seed counters from the merged record set so new numbers never collide.
     await seedReportCountersFromRecords();
     renderDrawer();
@@ -5569,6 +5695,9 @@ function autoSaveFileName() {
 
 // Called from captureFrame() for every in-app camera shot.
 function autoSaveCapturedPhoto(dataUrl) {
+  // v58: in the Android app photos stay inside the app (no share screen after every
+  // shot); "Save all photos" on the report sends them out in one go.
+  if (IS_NATIVE) return;
   if (!autoSavePhotos) return;
   if (AUTOSAVE_CAM_SCOPE === 'bank' && camMode !== 'bank') return;
   if (autoSaveMode === 'share') { autoSaveQueue.push(dataUrl); return; }
@@ -6175,6 +6304,8 @@ const truck3d = (function () {
   function lamps(front, back, y, z) { [z, -z].forEach(zz => { truck.add(box(.06, .14, .3, 0xfff4d6, front, y, zz)); truck.add(box(.06, .14, .3, 0xc8102e, back, y, zz)); }); }
 
   function build(kind) {
+    // v58: free the old model's GPU memory before building the next one.
+    truck.traverse(o => { if (o !== truck) { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => m.dispose()); } });
     while (truck.children.length) truck.remove(truck.children[0]);
     body = new THREE.Group();
     const plant = ['fork', 'exc', 'loader'].includes(kind);
@@ -6401,6 +6532,7 @@ function settingsTab(which) {
   if (which === 'fleet') renderFleetList();
   if (which === 'app') { const av = document.getElementById('appVer'); if (av) av.textContent = 'v' + APP_VERSION; renderInstallDiag(); if (typeof srvRender === 'function') srvRender(); if (typeof gdRender === 'function') gdRender(); }
   if (which === 'company') { renderCompanySettings(); initSigPad(); }
+  const body = document.querySelector('#settingsSheet .sheet-body'); if (body) body.scrollTop = 0;   // v58 (D-13)
 }
 
 // ─── fleet manager ──────────────────────────────────────────────────────────
@@ -6490,7 +6622,7 @@ function exportFleetCsv() {
   const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'fleet_' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.download = 'fleet_' + localStamp().slice(0, 10) + '.csv';
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   showToast('Fleet downloaded as CSV \u2014 edit it, then load it back');
@@ -6934,8 +7066,7 @@ window.addEventListener('load', () => {
   // F-04: bump report counters to max(existing records) so a cleared
   // localStorage counter can never re-issue an already-used number.
   seedReportCountersFromRecords();
-  const now = new Date(), local = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  document.getElementById('inspDate').value = local;
+  setInspDateToNow();
 
   // ── Try to restore the last session (handles accidental back / reload) ──
   restoreSessionSnapshot();
@@ -7098,7 +7229,8 @@ function showScreen(id){
   document.getElementById(id).classList.add('active');
   window.scrollTo(0,0);
   // If we're on the checklist or report screens, persist a lightweight session snapshot
-  if (id === 'screen-checklist' || id === 'screen-report' || id === 'screen-format') {
+  // v58: only an unfinished inspection is snapshotted; a saved report never comes back as "in progress".
+  if ((id === 'screen-checklist' || id === 'screen-format') && !(inspData && inspData.id)) {
     saveSessionSnapshot();
   }
 }
@@ -7139,6 +7271,7 @@ function buildFullSnapshot() {
 }
 
 function saveSessionSnapshot() {
+  if (inspData && inspData.id) return;   // v58 (B-1): a saved report is never kept as in progress
   // 1) Durable lite copy — SYNCHRONOUS, so it is guaranteed to complete even while
   //    the app is being backgrounded/killed. This alone restores the correct screen
   //    + statuses + notes after an OS eviction.
@@ -7161,8 +7294,12 @@ function scheduleFullSnapshot() {
 }
 function saveFullSnapshotNow() {
   if (_fullSnapTimer) { clearTimeout(_fullSnapTimer); _fullSnapTimer = null; }
+  if (inspData && inspData.id) return;   // v58 (B-1)
   try {
-    window.storage.set(FULL_SNAP_KEY, JSON.stringify(buildFullSnapshot())).catch(()=>{});
+    window.storage.set(FULL_SNAP_KEY, JSON.stringify(buildFullSnapshot())).catch(() => {
+      // v58: say it once if the phone cannot keep the in-progress copy (storage full).
+      if (!window._snapWarned) { window._snapWarned = true; showToast('Phone storage is full: this inspection is not being autosaved. Save a draft or free some space.'); }
+    });
   } catch(e) {}
 }
 
@@ -7258,18 +7395,25 @@ async function hydratePhotosFromFullSnapshot() {
   } catch(e) {}
 }
 
-function goHome(){
-  // Confirm if inspection is in progress
-  const inProgress = items.length > 0 && items.some(x => x.status !== null);
-  if (inProgress && !confirm('Go back to home?\n\nYour inspection will be paused — tap the header again to return to it, or save as Draft first.')) return;
-  // Clear session snapshot so returning home is truly intentional
+async function goHome(){
+  // v58: leaving an unfinished inspection keeps it as a draft instead of deleting it.
+  const inProgress = !(inspData && inspData.id) && items.length > 0 && items.some(x => x.status !== null);
+  if (inProgress) {
+    if (!confirm('Leave this inspection?\n\nIt will be kept as a draft. Open it again from Saved > Drafts.')) return;
+    if (!(await saveDraft(true))) return;          // never discard work if the draft could not be saved
+  }
   clearSessionSnapshot();
   newInspection();
+  if (inProgress) showToast('Kept as a draft. Resume it from Saved > Drafts.');
 }
-function goBack() {
-  // If inspection is in progress, require confirmation before discarding state
-  const inProgress = items.length > 0 && items.some(x => x.status !== null);
-  if (inProgress && !confirm('Go back to setup?\n\nYour checklist progress will be cleared. Save as Draft first to keep it.')) return;
+async function goBack() {
+  // v58: leaving an unfinished inspection keeps it as a draft (same as the logo).
+  const inProgress = !(inspData && inspData.id) && items.length > 0 && items.some(x => x.status !== null);
+  if (inProgress) {
+    if (!confirm('Leave this inspection?\n\nIt will be kept as a draft. Open it again from Saved > Drafts.')) return;
+    if (!(await saveDraft(true))) return;
+    showToast('Kept as a draft. Resume it from Saved > Drafts.');
+  }
   // Clear all inspection state so stale data cannot bleed into a new report
   items = [];
   inspData = {};
@@ -7290,6 +7434,7 @@ function newInspection(){
   closeSugg(); toggleManual(false);
   setTimeout(renderUnitCard, 0);
   clearSessionSnapshot();   // ← clear all snapshot copies (session + local + IndexedDB)
+  { const d = document.getElementById('reportDoc'); if (d) d.innerHTML = ''; }   // v58: free the last report's photos
   // Reset toggles to defaults — Show OK / Passed items is OFF by default
   showOkInReport = false;
   const togOk = document.getElementById('toggleShowOkUI');
@@ -7320,8 +7465,7 @@ function newInspection(){
   document.getElementById('vehType').value='';
   document.getElementById('headerSub').textContent='Vehicle & equipment safety checklist';
   // Reset date to current time
-  const now = new Date(), local = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  document.getElementById('inspDate').value = local;
+  setInspDateToNow();
   // Reset search bar
   const searchEl = document.getElementById('itemSearchInput');
   if (searchEl) { searchEl.value = ''; }
@@ -7366,7 +7510,10 @@ async function openInappCam(mode, itemIndex) {
   showZoomHint();
 }
 
-function closeInappCam() {
+function closeInappCam(done) {
+  // v58: never throw away photos just taken without asking (done = called after the photos were kept).
+  const n = done ? 0 : (camCapturedPhotos || []).length;
+  if (n && !confirm('Discard the ' + n + ' photo' + (n > 1 ? 's' : '') + ' you just took?\n\nOK discards them. Cancel keeps them.')) { finishInappCam(); return; }
   stopCamStream();
   resetTorchState();
   document.getElementById('inappCamOverlay').classList.remove('open');
@@ -7378,7 +7525,7 @@ function closeInappCam() {
 
 function finishInappCam() {
   if (camCapturedPhotos.length === 0) {
-    closeInappCam();
+    closeInappCam(true);
     return;
   }
   if (camMode === 'item' && camItemTarget !== null) {
@@ -7401,12 +7548,20 @@ function finishInappCam() {
   }
   saveSessionSnapshot();   // ← save after photos captured
   flushAutoSaveShare();    // v29: one share sheet for the whole batch (share mode only)
-  closeInappCam();
+  closeInappCam(true);
 }
 
 // ─── STREAM ───────────────────────────────────────────────────────────────
+let _camGen = 0;
+const camOpen = () => { const o = document.getElementById('inappCamOverlay'); return !!(o && o.classList.contains('open')); };
+// v58: the camera never keeps running in the background or after a quick double flip.
+document.addEventListener('visibilitychange', () => {
+  if (!camOpen()) return;
+  if (document.hidden) { _camGen++; stopCamStream(); } else startCamStream();
+});
 async function startCamStream() {
   stopCamStream();
+  const gen = ++_camGen;
   const video = document.getElementById('camVideo');
   const noMsg = document.getElementById('camNoCameraMsg');
   const shutter = document.getElementById('camShutter');
@@ -7434,6 +7589,7 @@ async function startCamStream() {
       audio: false
     };
     const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    if (gen !== _camGen || !camOpen() || document.hidden) { stream.getTracks().forEach(t => t.stop()); return; }   // a newer start, or closed meanwhile
     camStream = stream;
     resetTorchState();
     video.srcObject = stream;
@@ -7458,6 +7614,7 @@ async function startCamStream() {
 }
 
 function stopCamStream() {
+  _camGen++;
   if (camStream) {
     camStream.getTracks().forEach(t => t.stop());
     camStream = null;
@@ -7979,7 +8136,8 @@ async function gdRestore() {
         if (!gdIsReportKey(key)) continue;
         const s2 = gd.state(); s2.files[key] = { id: f.id, savedAt: '', draft: f.appProperties.aynDraft === '1' }; gd.save(s2);
         if (existing.has(key)) { kept++; continue; }
-        const rec = await (await gdFetch(GD_API + '/files/' + f.id + '?alt=media')).json();
+        const raw = await (await gdFetch(GD_API + '/files/' + f.id + '?alt=media')).json();
+        const rec = String(key).startsWith('insp:') ? cleanRecord(raw) : raw;   // v58: checked like any outside record
         if (!rec || rec.id !== key) continue;
         await window.storage.set(key, JSON.stringify(rec));
         existing.add(key); added++;
@@ -8090,14 +8248,35 @@ function rdHeads(h) { return h.replace(/<table class="rd-t"><tr>(.*?)<\/tr>/g, '
 function isDocStyle(f) { return /^S[1-4]$/.test(String(f || '')); }
 
 // Priority: set by the inspector, otherwise read from the action wording.
+// v58: priority comes from the hazard of the checklist point, not from how the
+// note is worded. Order: the inspector's own choice, then what the inspector
+// chose for this point before, then words in a typed note that say the
+// vehicle must stop, then the point's category (brakes, tyres, seat belts,
+// safety equipment and structure are High; cleaning and paint are Low).
+const PRI_BY_CAT = { belt: 'High', tyre: 'High', brake: 'High', safety: 'High', struct: 'High', clean: 'Low', body: 'Low' };
 function itemPriority(it) {
   if (it.priority && /^(High|Medium|Low)$/.test(it.priority)) return it.priority;
   const learned = typeof learnedPriority === 'function' && learnedPriority(it.name);
   if (learned) return learned;
   const t = String(it.note || '').toLowerCase();
-  if (/do not (operate|use)|before use|immediately|stop (work|use)|remove from service|not (safe|fit)/.test(t)) return 'High';
-  if (/next service|monitor|when convenient|routine|clean|tidy/.test(t)) return 'Low';
-  return 'Medium';
+  if (/\b(do not (operate|use)|stop (work|use)|remove from service|not (safe|fit)|unsafe)\b/.test(t)) return 'High';
+  const cat = typeof noteCategory === 'function' ? noteCategory(it.name) : null;
+  return (cat && PRI_BY_CAT[cat.k]) || 'Medium';
+}
+// v58: one result rule everywhere (report, Saved list, combined report, server).
+// A report with points left unmarked and no issue is "Not fully inspected".
+function inspResult(its) {
+  its = its || [];
+  const fails = its.filter(i => i.status === 'fail');
+  const unmarked = its.filter(i => i.status !== 'ok' && i.status !== 'fail' && i.status !== 'na').length;
+  const high = fails.filter(i => itemPriority(i) === 'High').length;
+  if (high) return { key: 'not', label: 'NOT FIT FOR USE', text: 'Not fit for use', chip: 'Not fit', cls: 'bad', col: '#B00020', high, unmarked,
+    sub: 'High-priority issues must be closed before operation.' + (unmarked ? ' ' + unmarked + ' points were not checked.' : '') };
+  if (fails.length) return { key: 'cond', label: 'FIT WITH CONDITIONS', text: 'Fit with conditions', chip: 'Conditions', cls: 'mid', col: '#A15C00', high, unmarked,
+    sub: 'Close the listed issues within the stated action.' + (unmarked ? ' ' + unmarked + ' points were not checked.' : '') };
+  if (unmarked) return { key: 'inc', label: 'NOT FULLY INSPECTED', text: 'Not fully inspected', chip: 'Incomplete', cls: 'inc', col: '#5f6b66', high, unmarked,
+    sub: unmarked + ' of ' + its.length + ' points were not checked. No result can be given.' };
+  return { key: 'fit', label: 'FIT FOR USE', text: 'Fit for use', chip: 'Fit for use', cls: 'ok', col: '#1D7A3E', high, unmarked, sub: 'No issues found.' };
 }
 const PRI_COL = { High: '#B00020', Medium: '#A15C00', Low: '#1D7A3E' };
 
@@ -8110,27 +8289,38 @@ async function cyclePriority(gi) {
   buildReport(selectedFormat);
 }
 
+// v58: dates in the phone's own time (Saudi time), never UTC. The date box
+// follows the clock until the inspector changes it, so an app left open over
+// midnight does not date the next inspection yesterday.
+function localStamp(d) { d = d || new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString(); }
+function setInspDateToNow() { const el = document.getElementById('inspDate'); if (el) { el.value = localStamp().slice(0, 16); el.dataset.auto = el.value; } }
+function inspDateNow() {
+  const el = document.getElementById('inspDate');
+  // Still the value the app filled in itself: bring it up to now. Anything else was set on purpose: keep it.
+  if (el && (!el.value || el.value === el.dataset.auto)) setInspDateToNow();
+  return (el && el.value) || localStamp().slice(0, 16);
+}
 function rdDate() {
   if (!inspData || !inspData.date) return '—';
   const d = new Date(inspData.date);
   return isNaN(d) ? '—' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-function photoSrc(p) { return typeof p === 'string' ? p : (p && (p.src || p.data || p.dataUrl)) || ''; }
+// v58: only real images go into the page. A photo, logo or signature from a
+// backup file or the server that is anything else (for example text built to
+// run code) is dropped.
+const IMG_RE = /^(data:image\/(jpeg|jpg|png|webp|gif|svg\+xml);base64,[A-Za-z0-9+\/=\s]+|blob:https?:\/\/[^"'<>\s]+)$/;
+function imgSrc(v) { const x = typeof v === 'string' ? v : (v && (v.src || v.data || v.dataUrl)) || ''; return IMG_RE.test(x) ? x : ''; }
+function photoSrc(p) { return imgSrc(p); }
 
-function rdResult(fails) {
-  const high = fails.filter(it => itemPriority(it) === 'High').length;
-  if (!fails.length) return { label: 'FIT FOR USE', sub: 'No issues found.', col: '#1D7A3E', high };
-  if (high) return { label: 'NOT FIT FOR USE', sub: 'High-priority issues must be closed before operation.', col: '#B00020', high };
-  return { label: 'FIT WITH CONDITIONS', sub: 'Close the listed issues within the stated action.', col: '#A15C00', high };
-}
+function rdResult(fails, its) { return inspResult(its || fails); }
 
 function buildReportDoc(style) {
   const co = coGet(), C = co.color;
   const fails = items.filter(x => x.status === 'fail');
   const oks = items.filter(x => x.status === 'ok');
   const veh = (typeof VEHICLES !== 'undefined' && VEHICLES[inspData.vehId]) || {};
-  const res = rdResult(fails);
+  const res = rdResult(fails, items);
   const repNo = inspData.reportNum || '';
   const sig = inspData.signature || savedSignature();
   const th = (t, w) => `<th style="background:${C}${w ? ';width:' + w : ''}">${t}</th>`;
@@ -8139,7 +8329,7 @@ function buildReportDoc(style) {
   const gi = it => items.indexOf(it);
 
   const brand = co.logo
-    ? `<img class="rd-logo" src="${co.logo}" alt="">`
+    ? `<img class="rd-logo" src="${imgSrc(co.logo)}" alt="">`
     : (co.name ? `<div class="rd-coname" style="color:${C}">${esc(co.name)}</div>` : '');
   const header = `<div class="rd-head" style="border-color:${C}">${brand}
     <div class="rd-title"><div class="rd-t1">${esc(co.title.toUpperCase())}</div>${co.dept ? `<div class="rd-t2">${esc(co.dept)}</div>` : ''}</div>
@@ -8152,7 +8342,10 @@ function buildReportDoc(style) {
     <tr><td class="rd-lab">Unit / plate</td><td><b>${v(inspData.truckNo)}</b></td><td class="rd-lab">FSL no.</td><td>${v(inspData.fsl)}</td></tr>
     <tr><td class="rd-lab">Vehicle type</td><td>${v(inspData.vehType)}</td><td class="rd-lab">Make</td><td>${v(inspData.make)}</td></tr>
     <tr><td class="rd-lab">Driver / operator</td><td>${v(inspData.driverName)}</td><td class="rd-lab">Site</td><td>${v(inspData.location)}</td></tr>
-    <tr><td class="rd-lab">Inspector</td><td>${v(inspData.inspectorName)}</td><td class="rd-lab">Date</td><td>${esc(rdDate())}</td></tr></table>`;
+    <tr><td class="rd-lab">Inspector</td><td>${v(inspData.inspectorName)}</td><td class="rd-lab">Date</td><td>${esc(rdDate())}</td></tr>${
+    // v58 (F-12): the overall ratings the inspector gave are printed when given
+    (['good','average','poor'].includes(inspData.vehicleRating) || ['good','average','poor'].includes(inspData.driverRating))
+      ? `<tr><td class="rd-lab">Vehicle condition</td><td>${['good','average','poor'].includes(inspData.vehicleRating) ? esc(ratingLabel(inspData.vehicleRating)) : '—'}</td><td class="rd-lab">Driver rating</td><td>${['good','average','poor'].includes(inspData.driverRating) ? esc(ratingLabel(inspData.driverRating)) : '—'}</td></tr>` : ''}</table>`;
 
   const box = (n, l, col) => `<div class="rd-box"><div class="rd-n"${col ? ` style="color:${col}"` : ''}>${n}</div><div class="rd-lab rd-up">${l}</div></div>`;
   const unmarked = items.length - oks.length - fails.length;
@@ -8167,12 +8360,12 @@ function buildReportDoc(style) {
     return `${esc(lines[0] || 'Not compliant.')}${lines[1] ? `<div class="rd-act">${esc(lines.slice(1).join(' '))}</div>` : ''}`;
   };
   const findings = (mode) => {
-    if (!fails.length) return `<p class="rd-none">No issues found. All ${items.length} points satisfactory.</p>`;
+    if (!fails.length) return `<p class="rd-none">${res.unmarked ? `No issues found in the ${items.length - res.unmarked} points checked. ${res.unmarked} points were not checked.` : `No issues found. All ${items.length} points satisfactory.`}</p>`;
     let h = `<table class="rd-t"><tr>${th('#', '5%')}${th('Inspection point', '29%')}${th('Finding and action')}${th('Priority', '11%')}${mode ? th('Photo', mode === 'thumbs' ? '25%' : '9%') : ''}</tr>`;
     fails.forEach(it => {
       const n = idx.get(it), ph = (it.photos || []).map(photoSrc).filter(Boolean);
       let pc = '';
-      if (mode === 'thumbs') pc = `<td class="rd-thumbs">${ph.length ? '<div class="rd-tg">' + ph.map(s => `<img src="${s}" alt="">`).join('') + '</div>' : '<div class="rd-c">–</div>'}</td>`;
+      if (mode === 'thumbs') pc = `<td class="rd-thumbs">${ph.length ? '<div class="rd-tg">' + ph.map(s => `<img src="${imgSrc(s)}" alt="">`).join('') + '</div>' : '<div class="rd-c">–</div>'}</td>`;
       else if (mode === 'ref') pc = `<td class="rd-c">${ph.length ? 'Fig. ' + n : '–'}</td>`;
       h += `<tr class="rd-keep"><td class="rd-c">${n}</td><td><b>${esc(it.name)}</b><div class="rd-sub">${esc(it.section || '')}</div></td><td>${noteParts(it)}</td>${priCell(it)}${pc}</tr>`;
     });
@@ -8189,13 +8382,14 @@ function buildReportDoc(style) {
     let figs = '';
     fails.forEach(it => {
       const ph = (it.photos || []).map(photoSrc).filter(Boolean), n = idx.get(it);
-      ph.forEach((s, j) => { figs += `<figure class="rd-fig"><img src="${s}" alt=""><figcaption><b>Fig. ${n}${ph.length > 1 ? 'abcdefghij'[j] || j + 1 : ''}</b> ${esc(it.name)}</figcaption></figure>`; });
+      ph.forEach((s, j) => { figs += `<figure class="rd-fig"><img src="${imgSrc(s)}" alt=""><figcaption><b>Fig. ${n}${ph.length > 1 ? 'abcdefghij'[j] || j + 1 : ''}</b> ${esc(it.name)}</figcaption></figure>`; });
     });
     return figs ? `<div class="rd-photos-page">${h2('Photo evidence')}<div class="rd-grid c${cols}">${figs}</div></div>` : '';
   };
 
-  const signoff = `<div class="rd-keep rd-signoff">${h2('Sign-off')}<table class="rd-t"><tr>${th('Role', '22%')}${th('Name')}${th('Signature', '34%')}${th('Date', '16%')}</tr>
-    <tr><td>Inspector</td><td>${v(inspData.inspectorName)}</td><td class="rd-sigcell">${sig ? `<img src="${sig}" alt="Signature">` : ''}</td><td>${esc(rdDate())}</td></tr></table></div>`;
+  const dbHtml = (inspData.driverBehavior && typeof buildDriverBehaviorHtml === 'function') ? (buildDriverBehaviorHtml(inspData.driverBehavior, inspData.driverName) || '') : '';   // v58 (F-12)
+  const signoff = (dbHtml ? `<div class="rd-keep rd-db">${dbHtml}</div>` : '') + `<div class="rd-keep rd-signoff">${h2('Sign-off')}<table class="rd-t"><tr>${th('Role', '22%')}${th('Name')}${th('Signature', '34%')}${th('Date', '16%')}</tr>
+    <tr><td>Inspector</td><td>${v(inspData.inspectorName)}</td><td class="rd-sigcell">${sig ? `<img src="${imgSrc(sig)}" alt="Signature">` : ''}</td><td>${esc(rdDate())}</td></tr></table></div>`;
 
   let body = '';
   if (style === 'S2') {
@@ -8208,11 +8402,11 @@ function buildReportDoc(style) {
       return `<div class="rd-card rd-keep" style="border-left-color:${PRI_COL[p]}"><div class="rd-card-tx">
         <div class="rd-sub">${idx.get(it)} · ${esc(it.section || '')}</div><div class="rd-card-h">${esc(it.name)}</div>
         <div>${noteParts(it)}</div><div class="rd-card-p" style="color:${PRI_COL[p]}" onclick="cyclePriority(${gi(it)})">PRIORITY: ${p.toUpperCase()}</div></div>
-        ${ph.length ? `<div class="rd-card-ph">${ph.map(s => `<img src="${s}" alt="">`).join('')}</div>` : ''}</div>`;
+        ${ph.length ? `<div class="rd-card-ph">${ph.map(s => `<img src="${imgSrc(s)}" alt="">`).join('')}</div>` : ''}</div>`;
     }).join('');
     const banner = `<div class="rd-banner" style="background:${res.col}"><div><div class="rd-vl">${res.label}</div><div class="rd-vs">${res.sub}</div></div>
       <div class="rd-bn"><b>${oks.length} / ${items.length}</b><br>points satisfactory</div></div>`;
-    body = header + banner + details + h2('Findings') + (cards || `<p class="rd-none">No issues found. All ${items.length} points satisfactory.</p>`) + prevSectionHtml(C, th, h2) + signoff;
+    body = header + banner + details + h2('Findings') + (cards || `<p class="rd-none">${res.unmarked ? `No issues found in the ${items.length - res.unmarked} points checked. ${res.unmarked} points were not checked.` : `No issues found. All ${items.length} points satisfactory.`}</p>`) + prevSectionHtml(C, th, h2) + signoff;
   } else {
     let rows = '';
     sections.forEach(s => {
@@ -8240,10 +8434,10 @@ function renderCompanySettings() {
   const np = document.getElementById('coNumPrev');
   if (np) { const y = new Date().getFullYear(), pre = c.code ? c.code + '-' : ''; np.textContent = pre + 'HV-' + y + '-0001  ·  ' + pre + 'LV-' + y + '-0001  ·  ' + pre + 'PE-' + y + '-0001'; }
   const lp = document.getElementById('coLogoPrev');
-  if (lp) lp.innerHTML = c.logo ? `<img src="${c.logo}" alt="Logo">` : '<span>No logo yet</span>';
+  if (lp) lp.innerHTML = c.logo ? `<img src="${imgSrc(c.logo)}" alt="Logo">` : '<span>No logo yet</span>';
   const rm = document.getElementById('coLogoRm'); if (rm) rm.style.display = c.logo ? '' : 'none';
   const sp = document.getElementById('sigPrev'), s = savedSignature();
-  if (sp) sp.innerHTML = s ? `<img src="${s}" alt="Your signature">` : '<span>No signature saved</span>';
+  if (sp) sp.innerHTML = s ? `<img src="${imgSrc(s)}" alt="Your signature">` : '<span>No signature saved</span>';
   const sr = document.getElementById('sigRmBtn'); if (sr) sr.style.display = s ? '' : 'none';
   document.querySelectorAll('.co-style').forEach(b => b.classList.toggle('on', b.dataset.s === (localStorage.getItem('defaultReportFormat') || 'S2')));
 }
@@ -8376,7 +8570,7 @@ async function srvCall(conn, body) {
   try {
     r = await fetch(conn.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                                 body: JSON.stringify(Object.assign({ key: conn.key }, body)), signal: ac.signal });
-  } catch (e) { throw new Error(ac.signal.aborted ? 'No answer from the server (weak signal)' : 'No connection'); }
+  } catch (e) { const x = new Error(ac.signal.aborted ? 'No answer from the server (weak signal)' : 'No connection'); x.net = true; throw x; }
   finally { clearTimeout(to); }
   if (!r.ok) throw new Error('Server answered ' + r.status);
   const j = await r.json();
@@ -8400,7 +8594,7 @@ function srvPayload(rec, withAll) {
   const pri = it => (typeof itemPriority === 'function' ? itemPriority(it) : 'Medium');
   const high = fails.filter(f => pri(f.it) === 'High').length;
   const ok = its.filter(x => x.status === 'ok').length;
-  const result = !fails.length ? 'Fit for use' : (high ? 'Not fit for use' : 'Fit with conditions');
+  const result = inspResult(its).text;
   const day = String(d.date || rec.date || '').slice(0, 10);
   // Full copy for restoring a phone: signature removed, every picture
   // replaced by a short reference to the photo stored once on the server.
@@ -8444,7 +8638,7 @@ function srvPayload(rec, withAll) {
 
 function srvNoteChange(key) {
   if (!srvConn() || typeof key !== 'string' || !key.startsWith('insp:')) return;
-  const q = srvJson(SRV_QUEUE, {}); q[key] = 1; srvSave(SRV_QUEUE, q);
+  const q = srvJson(SRV_QUEUE, {}); q[key] = Date.now(); srvSave(SRV_QUEUE, q);   // v58: a stamp, so a change made during upload is not lost
   srvRender();
   clearTimeout(srv.timer); srv.timer = setTimeout(() => srvSync(false), 3000);
 }
@@ -8458,13 +8652,26 @@ function srvNoteChange(key) {
 
 async function srvSync(fromTap) {
   const conn = srvConn();
-  if (!conn || srv.busy) return;
+  if (!conn) return;
+  if (srv.busy) { srv.again = true; return; }   // v58: run once more when the current pass ends
   if (!navigator.onLine) { srvRender(); return; }
-  srv.busy = true; srvRender();
+  srv.busy = true; srv.again = false; srvRender();
   const st = srvJson(SRV_STATE, {}); let sent = 0;
+  // v58: each report is sent on its own. One report the server refuses no longer
+  // blocks the others; it is counted and shown in Settings. A lost connection
+  // stops the pass (the next try comes by itself).
+  const fails = srvJson('aynServerFails', {}); let lastErr = null;
   try {
+    // v58 (G-7): reports deleted on the phone are withdrawn on the server first.
+    const dq = srvJson('aynServerDeletes', {});
+    for (const key of Object.keys(dq)) {
+      try { await srvCall(conn, { action: 'withdraw', reportId: key }); const d2 = srvJson('aynServerDeletes', {}); delete d2[key]; srvSave('aynServerDeletes', d2); }
+      catch (e) { if (e && e.net) throw e; if (/Not allowed/i.test(String(e && e.message))) break; /* server not updated yet: keep for later */ }
+    }
     const q = srvJson(SRV_QUEUE, {});
     for (const key of Object.keys(q)) {
+      const stamp = q[key];
+      try {
       const r = await window.storage.get(key);
       if (r && r.value) {
         const rec = JSON.parse(r.value);
@@ -8479,13 +8686,21 @@ async function srvSync(fromTap) {
           sent++;
         }
       }
-      const q2 = srvJson(SRV_QUEUE, {}); delete q2[key]; srvSave(SRV_QUEUE, q2);
+      const q2 = srvJson(SRV_QUEUE, {}); if (q2[key] === stamp) delete q2[key]; srvSave(SRV_QUEUE, q2);
+      delete fails[key];
       srvRender();
+      } catch (e) {
+        if (e && e.net) throw e;                       // connection problem: stop this pass
+        lastErr = e; fails[key] = (fails[key] || 0) + 1;
+      }
     }
+    srvSave('aynServerFails', fails);
+    if (lastErr) throw lastErr;
     st.last = new Date().toISOString(); st.error = '';
     srv.fails = 0; clearTimeout(srv.retry); srv.retry = null;
     if (fromTap) showToast(sent ? 'Sent ' + sent + ' report' + (sent > 1 ? 's' : '') + ' to your dashboard' : 'Dashboard is up to date');
   } catch (e) {
+    srvSave('aynServerFails', fails);
     st.error = e.message || String(e);
     // v49: try again by itself: 1 min, 2, 4 ... up to 15 min, while reports wait.
     srv.fails++; clearTimeout(srv.retry);
@@ -8493,6 +8708,7 @@ async function srvSync(fromTap) {
     if (fromTap) showToast('Could not send: ' + st.error);
   } finally {
     srvSave(SRV_STATE, st); srv.busy = false; srvRender();
+    if (srv.again) { srv.again = false; setTimeout(() => srvSync(false), 500); }
   }
 }
 
@@ -8544,7 +8760,7 @@ async function srvRestore() {
         if (v && typeof v === 'object') { const o = {}; for (const k of Object.keys(v)) o[k] = await fill(v[k]); return o; }
         return v;
       };
-      const rec = await fill(JSON.parse(got.full));
+      const rec = cleanRecord(await fill(JSON.parse(got.full)));
       if (!rec || rec.id !== r.reportId) continue;
       await window.storage.set(r.reportId, JSON.stringify(rec));
       srvSave(SRV_SENT, sent);
@@ -8578,6 +8794,9 @@ function srvRender() {
       else if (n) t += ' ' + n + ' waiting' + (navigator.onLine ? '.' : ', will send when online.');
       else if (st.last) t += ' Up to date, last sent ' + (typeof gdWhen === 'function' ? gdWhen(st.last) : st.last) + '.';
       if (st.error) t += ' Last try failed: ' + st.error;
+      // v58: name reports the server keeps refusing, so they are not silently stuck.
+      const stuck = Object.entries(srvJson('aynServerFails', {})).filter(([, c]) => c >= 3).length;
+      if (stuck) t += ' ' + stuck + ' report' + (stuck > 1 ? 's' : '') + ' could not be accepted by the server after several tries; the others are sent normally.';
     }
     el.textContent = t.trim();
   }
@@ -8838,9 +9057,9 @@ function backHandle(fromHistory) {
 // so no history or CloseWatcher tricks are needed there.
 let _nativeBack = false, _nbExitUntil = 0;
 function nativeBackPress() {
+  if (document.body.classList.contains('locked')) { capCall('App', 'minimizeApp').catch(() => {}); return; }   // v58: lock screen first
   const close = backOpenLayer();
   if (close) { close(); return; }
-  if (document.body.classList.contains('locked')) { capCall('App', 'minimizeApp').catch(() => {}); return; }
   if (backAtRoot()) {
     if (unitChosen()) { clearUnit(); return; }
     if (Date.now() < _nbExitUntil) { capCall('App', 'exitApp').catch(() => {}); return; }
@@ -8891,7 +9110,10 @@ const LOCK_AWAY_MS = 5 * 60 * 1000;
 const SECRET_PLAIN = { sig: 'aynSignature', srv: 'aynServerCode' };
 let vaultMem = null;               // decrypted secrets while unlocked
 let _vaultKey = null;              // CryptoKey while unlocked
-let _hiddenAt = 0, _pinBuf = '', _pinMode = 'unlock', _pinFirst = '', _pinFails = 0, _pinWaitUntil = 0;
+let _hiddenAt = 0, _pinBuf = '', _pinMode = 'unlock', _pinFirst = '';
+// v58 (A-6): wrong-PIN count and wait survive closing or reloading the app.
+let _pinFails = +(localStorage.getItem('aynPinFails') || 0) || 0, _pinWaitUntil = +(localStorage.getItem('aynPinWait') || 0) || 0;
+const pinSave = () => { try { localStorage.setItem('aynPinFails', String(_pinFails)); localStorage.setItem('aynPinWait', String(_pinWaitUntil)); } catch (e) {} };
 
 const b64e = b => btoa(String.fromCharCode(...new Uint8Array(b)));
 const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -9068,11 +9290,12 @@ async function lockPress(k) {
   try {
     const c = lockCfg();
     const key = await unwrapWith(await pinKey(pin, b64d(c.salt), c.iter), c.wrapPin);
-    vaultMem = await openVault(key); _vaultKey = key; _pinFails = 0;
+    vaultMem = await openVault(key); _vaultKey = key; _pinFails = 0; _pinWaitUntil = 0; pinSave();
     const was = _pinMode; lockHide(); lockMarkActive(); lockAfterUnlock(was);
   } catch (e) {
     _pinFails++;
     if (_pinFails >= 5) _pinWaitUntil = Date.now() + Math.min(300, 30 * Math.pow(2, _pinFails - 5)) * 1000;
+    pinSave();
     const dots = document.getElementById('lkDots'); if (dots) { dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake'); }
     showToast('Wrong PIN'); lockPaint();
   }
@@ -9102,6 +9325,7 @@ function lockAfterUnlock(mode) {
 async function lockForgot() {
   if (!confirm('Reset app lock?\n\nYour reports stay. Your saved signature and the dashboard code are erased: draw the signature again and paste the PHONE code again.')) return;
   localStorage.removeItem(LOCK_CFG); localStorage.removeItem(LOCK_VAULT); await keyDel('dev');
+  _pinFails = 0; _pinWaitUntil = 0; pinSave();
   vaultMem = null; _vaultKey = null; lockSessClear(); lockHide(); renderLockSettings();
   showToast('App lock removed. Set your signature and dashboard code again.');
 }
@@ -9179,7 +9403,7 @@ function lockToggleBio() {
     renderLockSettings();
   });
 }
-
+window.__aynStarted = true;   // v58: the main app code ran to the end (see the first script)
 </script>
 
 <!-- v26: COMPREHENSIVE COMBINED REPORT OVERLAY (multi-vehicle, print → Save as PDF) -->

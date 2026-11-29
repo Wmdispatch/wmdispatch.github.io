@@ -62,3 +62,7 @@ table.t th { border:1px solid #000; }
 .meter { height:14px; background:#eef2f0; border-radius:7px; overflow:hidden; margin:6px 0 4px; } .meter > div { height:100%; border-radius:7px; }
 .storage-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
 .storage-row select { padding:8px 10px; border:1px solid var(--line); border-radius:9px; font:inherit; }
+
+/* v58 (G-11): the top bar wraps on phones, Sign out stays on screen */
+@media (max-width:640px) { .top { flex-wrap:wrap; padding:8px 12px; } .top .sp { display:none; } .top .btn { padding:6px 10px; } }
+.tscroll { overflow-x:auto; }

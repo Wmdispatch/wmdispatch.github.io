@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false   # v58 (A-11): the write token is not left on disk for build scripts
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -106,6 +108,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           ./gradlew assembleRelease --no-daemon --stacktrace
+          trap 'rm -f "$RUNNER_TEMP/release.keystore"' EXIT   # v58 (A-15): removed even if signing fails
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           "$BT/zipalign" -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://script.google.com https://script.googleusercontent.com http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Ayn Fleet Dashboard</title>
 <link rel="icon" href="favicon-48.png">
 <link rel="stylesheet" href="dash.css">
@@ -28,11 +29,11 @@
   </div>
   <div class="wrap">
     <div class="filters">
-      <select id="fRange"><option value="0">All dates</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select>
-      <select id="fSite"><option value="">All sites</option></select>
-      <select id="fType"><option value="">All vehicle types</option></select>
-      <select id="fInsp"><option value="">All inspectors</option></select>
-      <input id="fPlate" placeholder="Search plate, FSL or point">
+      <select id="fRange" aria-label="Date range"><option value="0">All dates</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select>
+      <select id="fSite" aria-label="Site"><option value="">All sites</option></select>
+      <select id="fType" aria-label="Vehicle type"><option value="">All vehicle types</option></select>
+      <select id="fInsp" aria-label="Inspector"><option value="">All inspectors</option></select>
+      <input id="fPlate" aria-label="Search" placeholder="Search plate, FSL or point">
     </div>
     <div class="kpis" id="kpis"></div>
     <div class="grid2">
@@ -50,29 +51,29 @@
     </div>
     <div class="card" style="margin-bottom:14px;">
       <h2>Vehicles inspected more than once</h2>
-      <div class="tscroll"><table class="t" id="tRepeat"></table></div>
+      <div class="tscroll" tabindex="0"><table class="t" id="tRepeat"></table></div>
     </div>
     <div class="card" style="margin-bottom:14px;">
       <h2>Issues</h2>
       <div class="tabs" id="issTabs"></div>
-      <div class="tscroll"><table class="t" id="tIss"></table></div>
+      <div class="tscroll" tabindex="0"><table class="t" id="tIss"></table></div>
     </div>
     <div class="card" style="margin-bottom:14px;" id="storageCard">
       <h2>Storage</h2>
       <div id="stUsed" class="muted">Loading…</div>
       <div class="meter"><div id="stBar" style="width:0"></div></div>
-      <div class="tscroll" style="max-height:300px;margin-top:10px;"><table class="t" id="tStore"></table></div>
+      <div class="tscroll" tabindex="0" style="max-height:300px;margin-top:10px;"><table class="t" id="tStore"></table></div>
       <div class="storage-row">
         <a class="btn" id="stFolder" target="_blank" rel="noopener">Open photo folders in Google Drive</a>
         <span class="muted">After downloading, free space:</span>
-        <select id="stMonth"></select>
+        <select id="stMonth" aria-label="Month"></select>
         <button class="btn warn" id="stClean">Remove photos up to this month</button>
       </div>
       <div class="muted" style="font-size:12px;margin-top:6px;">Text records, priorities and workshop notes are always kept. Removed photos go to the Google Drive bin for 30 days.</div>
     </div>
     <div class="card">
       <h2>Inspections</h2>
-      <div class="tscroll"><table class="t" id="tInsp"></table></div>
+      <div class="tscroll" tabindex="0"><table class="t" id="tInsp"></table></div>
     </div>
   </div>
 </div>
@@ -124,7 +125,7 @@
 
   function render() {
     const { ins, iss } = filtered();
-    const vehicles = new Set(ins.map(x => x.plate)).size;
+    const vehicles = new Set(ins.map(x => A.pk(x.plate)).filter(Boolean)).size;
     const fit = ins.filter(x => x.result === 'Fit for use').length, notFit = ins.filter(x => x.result === 'Not fit for use').length;
     const open = iss.filter(x => x.status !== 'Fixed'), highOpen = open.filter(x => x.priority === 'High').length;
     const fixed = iss.filter(x => x.status === 'Fixed').length;
@@ -145,21 +146,25 @@
     // weeks
     const wk = d => { const t = new Date(d); if (isNaN(t)) return null; const m = new Date(t); m.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return m.toISOString().slice(0, 10); };
     const wc = {}; ins.forEach(x => { const w = wk(x.date); if (w) wc[w] = (wc[w] || 0) + 1; });
-    const weeks = Object.keys(wc).sort().slice(-12), wmax = Math.max(1, ...weeks.map(w => wc[w]));
-    $('cWeek').innerHTML = weeks.length ? weeks.map(w => `<div class="c"><div class="n">${wc[w]}</div><div class="b" style="height:${wc[w] * 100 / wmax}px"></div><div class="t">${A.day(w).slice(0, 6)}</div></div>`).join('') : '<div class="muted">No data for this filter.</div>';
+    // v58 (G-10): every week in the range is shown, empty ones as 0, with the year on hover.
+    const have = Object.keys(wc).sort(), weeks = [];
+    if (have.length) { const end = new Date(have[have.length - 1] + 'T00:00:00'); for (let i = 11; i >= 0; i--) { const t = new Date(end); t.setDate(end.getDate() - 7 * i); const k = wk(t); if (k >= have[0]) weeks.push(k); } }
+    weeks.forEach(w => { wc[w] = wc[w] || 0; });
+    const wmax = Math.max(1, ...weeks.map(w => wc[w]));
+    $('cWeek').innerHTML = weeks.length ? weeks.map(w => `<div class="c"><div class="n">${wc[w]}</div><div class="b" style="height:${wc[w] * 100 / wmax}px"></div><div class="t" title="Week of ${A.day(w)}">${A.day(w).slice(0, 6)}</div></div>`).join('') : '<div class="muted">No data for this filter.</div>';
 
     // repeated vehicles
     const byPlate = {};
-    ins.forEach(x => { (byPlate[x.plate] = byPlate[x.plate] || []).push(x); });
+    ins.forEach(x => { const k = A.pk(x.plate); if (k) (byPlate[k] = byPlate[k] || []).push(x); });
     const rep = Object.entries(byPlate).filter(([, l]) => l.length > 1).map(([plate, l]) => {
       l.sort((a, b) => String(b.date).localeCompare(String(a.date)));
-      const pi = iss.filter(x => x.plate === plate), pc = {};
+      const pi = iss.filter(x => A.pk(x.plate) === plate), pc = {};
       pi.forEach(x => { pc[x.point] = (pc[x.point] || new Set()).add(x.reportId); });
       const repeats = Object.entries(pc).filter(([, s]) => s.size > 1).map(([p, s]) => p + ' (' + s.size + 'x)');
       return { plate, l, pi, repeats };
     }).sort((a, b) => b.repeats.length - a.repeats.length || b.l.length - a.l.length);
     $('tRepeat').innerHTML = '<tr><th>Plate</th><th>FSL</th><th>Type</th><th>Site</th><th>Inspections</th><th>Last inspected</th><th>Last result</th><th>Issues (all)</th><th>Same defect found again</th></tr>' +
-      (rep.length ? rep.map(r => `<tr><td><b>${esc(r.plate)}</b></td><td>${esc(r.l[0].fsl)}</td><td>${esc(r.l[0].vehType)}</td><td>${esc(r.l[0].site)}</td><td>${r.l.length}</td><td>${A.day(r.l[0].date)}</td><td>${resPill(r.l[0].result)}</td><td>${r.pi.length}</td><td>${r.repeats.length ? '<span style="color:#B00020;font-weight:700">' + esc(r.repeats.join(', ')) + '</span>' : '<span class="muted">None</span>'}</td></tr>`).join('')
+      (rep.length ? rep.map(r => `<tr><td><b>${esc(r.l[0].plate)}</b></td><td>${esc(r.l[0].fsl)}</td><td>${esc(r.l[0].vehType)}</td><td>${esc(r.l[0].site)}</td><td>${r.l.length}</td><td>${A.day(r.l[0].date)}</td><td>${resPill(r.l[0].result)}</td><td>${r.pi.length}</td><td>${r.repeats.length ? '<span style="color:#B00020;font-weight:700">' + esc(r.repeats.join(', ')) + '</span>' : '<span class="muted">None</span>'}</td></tr>`).join('')
         : '<tr><td colspan="9" class="empty">No vehicle has more than one inspection in this period.</td></tr>');
 
     // issues
@@ -174,7 +179,7 @@
 
     const si = ins.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
     $('tInsp').innerHTML = '<tr><th>Date</th><th>Report no.</th><th>Plate</th><th>FSL</th><th>Type</th><th>Driver</th><th>Site</th><th>Inspector</th><th>Points</th><th>OK</th><th>Issues</th><th>Result</th></tr>' +
-      (si.length ? si.map(x => `<tr><td>${A.day(x.date)}</td><td>${esc(x.reportNum)}</td><td><b>${esc(x.plate)}</b></td><td>${esc(x.fsl)}</td><td>${esc(x.vehType)}</td><td>${esc(x.driver)}</td><td>${esc(x.site)}</td><td>${esc(x.inspector)}</td><td>${x.points}</td><td>${x.ok}</td><td>${x.issues}${x.high ? ` <span style="color:#B00020">(${x.high} high)</span>` : ''}</td><td>${resPill(x.result)}</td></tr>`).join('')
+      (si.length ? si.map(x => `<tr><td>${A.day(x.date)}</td><td>${esc(x.reportNum)}</td><td><b>${esc(x.plate)}</b></td><td>${esc(x.fsl)}</td><td>${esc(x.vehType)}</td><td>${esc(x.driver)}</td><td>${esc(x.site)}</td><td>${esc(x.inspector)}</td><td>${A.num(x.points)}</td><td>${A.num(x.ok)}</td><td>${A.num(x.issues)}${A.num(x.high) ? ` <span style="color:#B00020">(${A.num(x.high)} high)</span>` : ''}</td><td>${resPill(x.result)}</td></tr>`).join('')
         : '<tr><td colspan="12" class="empty">No inspections for this filter.</td></tr>');
   }
   const gb = b => b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : (b / 1048576).toFixed(1) + ' MB';
@@ -196,11 +201,11 @@
   async function cleanUp() {
     const m = $('stMonth').value; if (!m) return;
     if (!confirm('Remove all inspection photos from the start up to ' + m + ' from Google Drive?\n\nDownload those month folders to the company computer first. Text records stay.')) return;
-    try { const r = await A.call(conn, { action: 'cleanup', upTo: m }); alert('Removed ' + r.removed + ' photos, freed ' + gb(r.freed) + '.'); loadStorage(); }
+    try { const r = await A.call(conn, { action: 'cleanup', upTo: m }); alert('Moved ' + r.removed + ' photos (' + gb(r.freed) + ') to the Google Drive bin. The space comes back when the bin is emptied, or by itself after 30 days.');   /* v58 (G-14) */ loadStorage(); }
     catch (e) { alert('Could not remove: ' + e.message); }
   }
 
-  function resPill(r) { const c = r === 'Fit for use' ? '#1D7A3E' : r === 'Not fit for use' ? '#B00020' : '#A15C00'; return `<span class="pill" style="background:${c}">${esc(r)}</span>`; }
+  function resPill(r) { const c = r === 'Fit for use' ? '#1D7A3E' : r === 'Not fit for use' ? '#B00020' : r === 'Not fully inspected' ? '#5f6b66' : '#A15C00'; return `<span class="pill" style="background:${c}">${esc(r)}</span>`; }
 
   function showIssue(id) {
     const x = DATA.issues.find(i => i.issueId === id); if (!x) return;
@@ -213,7 +218,8 @@
   function csv() {
     const { iss } = filtered();
     const cols = ['date', 'reportNum', 'plate', 'fsl', 'vehType', 'site', 'inspector', 'section', 'point', 'finding', 'action', 'priority', 'status', 'workshopNote', 'statusUpdatedAt'];
-    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    // v58 (G-6): a cell that starts like a formula is kept as text in Excel.
+    const q = v => { let t = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
     const text = '﻿' + cols.join(',') + '\n' + iss.map(x => cols.map(c => q(x[c])).join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
     a.download = 'fleet_issues_' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();

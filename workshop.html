@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://script.google.com https://script.googleusercontent.com http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Workshop Jobs</title>
 <link rel="icon" href="favicon-48.png">
 <link rel="stylesheet" href="dash.css">
@@ -28,9 +29,9 @@
   <div class="wrap">
     <div class="kpis" id="kpis"></div>
     <div class="filters">
-      <select id="fSite"><option value="">All sites</option></select>
-      <select id="fPri"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select>
-      <input id="fPlate" placeholder="Search plate, FSL or point">
+      <select id="fSite" aria-label="Site"><option value="">All sites</option></select>
+      <select id="fPri" aria-label="Priority"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select>
+      <input id="fPlate" aria-label="Search" placeholder="Search plate, FSL or point">
     </div>
     <div class="tabs" id="tabs"></div>
     <div id="list"></div>
