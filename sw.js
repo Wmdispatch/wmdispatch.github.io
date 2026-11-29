@@ -1,8 +1,8 @@
-/* Ayn Fleet: service worker (ships with app v55)
+/* Ayn Fleet: service worker (ships with app v56)
    Goal: after ONE successful visit the app works with no network at all —
    no reload, no spinner, no "you are offline" page. */
 
-const CACHE = 'fleet-inspect-shell-v25';
+const CACHE = 'fleet-inspect-shell-v26';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png',

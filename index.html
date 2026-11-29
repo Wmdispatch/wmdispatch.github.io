@@ -308,7 +308,7 @@
   .format-screen-sub{font-size:12px;color:var(--muted);margin-bottom:16px;}
   .format-full-card{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;cursor:pointer;transition:all 0.15s;position:relative;}
   .format-full-card.selected{border-color:var(--accent);background:rgba(240,165,0,0.06);}
-  .format-full-card.selected::after{content:'DEFAULT';position:absolute;top:12px;right:14px;font-size:9px;font-weight:700;color:var(--accent);letter-spacing:1px;}
+  .format-full-card.selected::after{content:'Default';position:absolute;top:16px;right:14px;font-size:11px;font-weight:800;color:#0f6e56;background:#e1f5ee;border-radius:999px;padding:3px 9px;}
   .format-card-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
   .format-card-letter{width:32px;height:32px;border-radius:8px;background:var(--surface);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:var(--accent);flex-shrink:0;}
   .format-full-card.selected .format-card-letter{background:var(--accent);color:#000;border-color:var(--accent);}
@@ -1125,7 +1125,8 @@
   .rdoc { background:#fff; color:#111; font-size:11px; line-height:1.35; padding:12px; border-radius:10px; border:1px solid var(--border);
           -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .rdoc table { border-collapse:collapse; width:100%; }
-  .rdoc td, .rdoc th, .drawer-body, .rdoc .rd-card-tx { overflow-wrap:anywhere; }  /* v49: long words or links wrap instead of spilling off a small screen */
+  .rdoc td, .rdoc th, .drawer-body, .rdoc .rd-card-tx { overflow-wrap:break-word; }  /* v49/v56: long links wrap, ordinary words stay whole */
+  .rdoc td.rd-c, .rdoc .rd-signoff td:last-child { white-space:nowrap; }  /* v56: 'High' and dates never split */
   .rdoc td, .rdoc th { border:.5pt solid #000; padding:4px 6px; vertical-align:top; background:#fff; color:#111; text-align:left; }
   .rdoc th { color:#fff !important; font-weight:700; font-size:10px; }
   .rdoc .rd-c { text-align:center; } .rdoc .rd-lab { font-size:9.5px; color:#444; } .rdoc .rd-up { text-transform:uppercase; letter-spacing:.3px; }
@@ -1321,7 +1322,11 @@
   #lockScreen .lk-pad button { height:62px; border-radius:16px; border:1px solid #d6e1dc; background:#fff; font:inherit; font-size:24px; font-weight:700; color:#10201a; cursor:pointer; }
   #lockScreen .lk-pad button:active { background:#e3f4ec; }
   #lockScreen .lk-pad .lk-bio { color:#0f6e56; display:flex; align-items:center; justify-content:center; }
-  #lockScreen .lk-row { display:flex; justify-content:space-between; margin-top:14px; }
+  #lockScreen .lk-row { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:16px; }
+  /* v56: secondary action on the left, the main action on the right as a filled button */
+  #lockScreen .lk-ok { margin-left:auto; min-width:128px; min-height:48px; padding:0 22px; border:none; border-radius:14px;
+                       background:#0f6e56; color:#fff; font:inherit; font-size:16px; font-weight:800; cursor:pointer; }
+  #lockScreen .lk-ok:disabled { background:#b9cdc5; color:#fff; cursor:default; }
   #lockScreen .lk-link { background:none; border:none; font:inherit; font-size:15px; font-weight:700; color:#0f6e56; padding:10px; cursor:pointer; }
   #lockScreen .lk-link.danger { color:#B00020; }
   @media print { #lockScreen { display:none !important; } }
@@ -1550,7 +1555,7 @@
     <button class="sheet-tab on" id="stab-prefs" onclick="settingsTab('prefs')">General</button>
     <button class="sheet-tab" id="stab-company" onclick="settingsTab('company')">Company</button>
     <button class="sheet-tab" id="stab-fleet" onclick="settingsTab('fleet')">Fleet</button>
-    <button class="sheet-tab" id="stab-app" onclick="settingsTab('app')">Data &amp; sync</button>
+    <button class="sheet-tab" id="stab-app" onclick="settingsTab('app')">Data</button>
   </div>
   <div class="sheet-body">
 
@@ -1858,7 +1863,7 @@
     <div class="format-card-desc">Findings table, section summary, then a photo page with numbered figures. Sign-off at the end.</div>
   </div>
   <div class="format-full-card" data-fmt="S2" onclick="selectFormat('S2')">
-    <div class="format-card-head"><div class="format-card-letter">2</div><div class="format-card-name">Compact</div><span class="fmt-default">Default</span></div>
+    <div class="format-card-head"><div class="format-card-letter">2</div><div class="format-card-name">Compact</div></div>
     <div class="format-card-desc">One page. Each issue with its finding, action, priority and photos in one table. Company logo, result and your signature.</div>
   </div>
   <div class="format-full-card" data-fmt="S3" onclick="selectFormat('S3')">
@@ -2242,7 +2247,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '55';
+const APP_VERSION = '56';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -7299,7 +7304,7 @@ function newInspection(){
   const inspEl = document.getElementById('inspectorName');
   if (inspEl) inspEl.value = localStorage.getItem('savedInspectorName') || DEFAULT_INSPECTOR;
   document.getElementById('vehType').value='';
-  document.getElementById('headerSub').textContent='Vehicle & Equipment Safety Checklist';
+  document.getElementById('headerSub').textContent='Vehicle & equipment safety checklist';
   // Reset date to current time
   const now = new Date(), local = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   document.getElementById('inspDate').value = local;
@@ -8952,6 +8957,7 @@ async function bioAvailable() {
   if (bioNative()) { try { return !!(await capCall('NativeBiometric', 'isAvailable', { useFallback: false })).isAvailable; } catch (e) { return false; } }
   try { return bioSupported() && await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; }
 }
+function bioCancelled(e) { return !!e && (e.name === 'NotAllowedError' || /cancel|negative|user/i.test(String(e.message || ''))); }
 async function bioEnroll() {
   if (bioNative()) {
     await bioAsk();
@@ -8994,9 +9000,9 @@ function lockShow(mode) {
         <button class="lk-bio" id="lkBio" onclick="lockBio()" aria-label="Use fingerprint"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 11v3a6 6 0 0 1-1.5 4"/><path d="M8.5 7.5A5 5 0 0 1 17 11v2.5"/><path d="M6.6 9.6A5.5 5.5 0 0 0 6.5 11v2a9 9 0 0 1-1 4"/><path d="M9.2 11a2.8 2.8 0 0 1 5.6 0v2.5a10 10 0 0 1-1.6 5.5"/><path d="M17 16.5a14 14 0 0 1-1 3"/><path d="M5 5.6A8.5 8.5 0 0 1 19.6 8"/><path d="M20.4 11v1.5"/></svg></button>
         <button onclick="lockPress('0')">0</button>
         <button onclick="lockPress('del')" aria-label="Delete">&#9003;</button></div>
-      <div class="lk-row"><button class="lk-link" id="lkOk" onclick="lockPress('ok')">Unlock</button>
-        <button class="lk-link" id="lkCancel" onclick="lockCancel()">Cancel</button>
-        <button class="lk-link danger" id="lkForgot" onclick="lockForgot()">Forgot PIN</button></div></div>`;
+      <div class="lk-row"><button class="lk-link" id="lkCancel" onclick="lockCancel()">Cancel</button>
+        <button class="lk-link danger" id="lkForgot" onclick="lockForgot()">Forgot PIN</button>
+        <button class="lk-ok" id="lkOk" onclick="lockPress('ok')">Unlock</button></div></div>`;
     document.body.appendChild(el);
   }
   el.classList.add('open');
@@ -9017,7 +9023,9 @@ function lockPaint() {
   document.getElementById('lkBio').style.visibility = (_pinMode === 'unlock' && c.cred) ? 'visible' : 'hidden';
   document.getElementById('lkCancel').style.display = _pinMode === 'unlock' ? 'none' : '';
   document.getElementById('lkForgot').style.display = _pinMode === 'unlock' ? '' : 'none';
-  document.getElementById('lkOk').textContent = (_pinMode === 'set1' || _pinMode === 'set2') ? 'Next' : (_pinMode === 'verify' ? 'Confirm' : 'Unlock');
+  const ok = document.getElementById('lkOk');
+  ok.textContent = _pinMode === 'set1' ? 'Next' : (_pinMode === 'set2' || _pinMode === 'verify') ? 'Confirm' : 'Unlock';
+  ok.disabled = _pinBuf.length < 4;                      // v56: active once the PIN is long enough
 }
 function lockHide() {
   const el = document.getElementById('lockScreen'); if (el) el.classList.remove('open');
@@ -9038,7 +9046,7 @@ async function lockPress(k) {
     await lockEnable(pin); lockHide(); lockMarkActive(); renderLockSettings();
     showToast('App lock is on');
     if (await bioAvailable() && confirm('Also unlock with your fingerprint?')) {
-      try { await bioEnroll(); showToast('Fingerprint unlock is on'); } catch (e) { showToast('Fingerprint not set: ' + (e.message || e.name)); }
+      try { await bioEnroll(); showToast('Fingerprint unlock is on'); } catch (e) { showToast(bioCancelled(e) ? 'Fingerprint not set. You can turn it on later in Settings.' : 'Fingerprint not set. Try again in Settings.'); }
     }
     renderLockSettings(); return;
   }
@@ -9063,7 +9071,12 @@ async function lockBio() {
     const key = await unwrapWith(dev, c.wrapDev);
     vaultMem = await openVault(key); _vaultKey = key;
     lockHide(); lockMarkActive(); lockAfterUnlock('unlock');
-  } catch (e) { if (e && e.name !== 'NotAllowedError') showToast(e.message || 'Fingerprint did not work, use the PIN'); }
+  } catch (e) {
+    // v56: cancelling the fingerprint prompt is normal; only real faults get a plain message.
+    const m = String((e && e.message) || '');
+    if (bioCancelled(e)) return;
+    showToast(/missing/i.test(m) ? m : 'Fingerprint did not work. Enter your PIN.');
+  }
 }
 let _lockAfter = null;
 function lockAfterUnlock(mode) {
@@ -9148,7 +9161,7 @@ function lockToggleBio() {
     try {
       if (c.cred) { await bioOff(); showToast('Fingerprint unlock is off'); }
       else { if (!(await bioAvailable())) { showToast('This phone has no fingerprint or face unlock set up'); return; } await bioEnroll(); showToast('Fingerprint unlock is on'); }
-    } catch (e) { showToast('Fingerprint not changed: ' + (e.message || e.name)); }
+    } catch (e) { showToast(bioCancelled(e) ? 'Fingerprint not changed.' : 'Fingerprint did not work. Try again.'); }
     renderLockSettings();
   });
 }
