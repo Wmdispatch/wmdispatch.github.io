@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1048,6 +1048,10 @@
   .stage-wrap { position:relative; background:linear-gradient(180deg,#e8f1ed,#f7faf9); border-radius:20px 20px 0 0; overflow:hidden; }
   .stage-tag { position:absolute; left:14px; top:12px; z-index:2; background:#fff; border:1px solid var(--border); border-radius:6px; padding:3px 8px; color:var(--accent); }
   #stage3d { height:178px; touch-action:none; cursor:grab; }
+  html.native .web-only { display:none !important; }
+  .unit-x { position:absolute; top:10px; right:10px; z-index:2; border:1px solid var(--line, #d5ddd9); background:#fff; color:#2c3a34;
+            font:700 12.5px/1 inherit; padding:7px 11px; border-radius:999px; cursor:pointer; min-height:32px; }
+  .unit-card.idle .unit-x { display:none; }
   html, body { touch-action: manipulation; }
   #camViewfinder, #camVideo { touch-action: none; }
   #stage3d.nogl { display:flex; align-items:center; justify-content:center; font-size:64px; color:var(--accent); }
@@ -1465,6 +1469,7 @@
   <div class="unit-card nv-card" id="unitCard" style="padding:0;margin-top:12px;">
     <div class="stage-wrap">
       <span class="cap stage-tag">Vehicle</span>
+      <button class="unit-x" id="unitClear" onclick="clearUnit()" aria-label="Clear the vehicle">&#10005; Clear</button>
       <div id="stage3d" role="img" aria-label="3D model of the vehicle type"></div>
     </div>
     <div class="plate">
@@ -1742,7 +1747,7 @@
       </div>
       <div class="sheet-sec">
         <h4>Backup</h4>
-        <div class="st-card">
+        <div class="st-card web-only">
           <div class="st-head"><div><div class="st-title">Google Drive backup</div>
             <div class="st-sub">Optional. Not needed when dashboard sync is on</div></div>
             <span class="st-chip" id="gdChip">Off</span></div>
@@ -2237,7 +2242,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '54';
+const APP_VERSION = '55';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -2277,6 +2282,41 @@ if (IS_NATIVE) {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && Date.now() - _nuLast > 30 * 60 * 1000) nativeCheckUpdate();
   });
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// v55 — ANDROID APP HELPERS (print, saving files, Drive). Web is unchanged.
+// ════════════════════════════════════════════════════════════════════════
+const capOk = n => IS_NATIVE && typeof Capacitor.isPluginAvailable === 'function' && Capacitor.isPluginAvailable(n);
+const capCall = (pl, m, o) => Capacitor.nativePromise(pl, m, o || {});
+if (IS_NATIVE) document.documentElement.classList.add('native');
+// Print / Save as PDF: Android's in-app browser has no print, so the page as it
+// stands (same print styles) goes to Android's own print screen.
+if (capOk('Printer')) {
+  window.print = function () {
+    try {
+      const c = document.documentElement.cloneNode(true);
+      c.querySelectorAll('script').forEach(x => x.remove());
+      capCall('Printer', 'printHtml', { name: 'Ayn Fleet report', html: '<!doctype html>' + c.outerHTML })
+        .catch(e => { if (!/cancel/i.test(String(e && e.message))) showToast('Could not print: ' + (e.message || e)); });
+    } catch (e) { showToast('Could not print'); }
+  };
+}
+// Saving files (photos, backup file, photo zip): the in-app browser cannot
+// download, so the file is handed to Android's share screen (Files, Drive, WhatsApp…).
+if (capOk('Filesystem') && capOk('Share')) {
+  document.addEventListener('click', async e => {
+    const a = e.target && e.target.closest ? e.target.closest('a[download]') : null;
+    if (!a || !a.href) return;
+    e.preventDefault(); e.stopPropagation();
+    try {
+      const name = (a.getAttribute('download') || 'ayn-fleet-file').replace(/[\\/:*?"<>|]+/g, '_');
+      const blob = await (await fetch(a.href)).blob();
+      const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+      const w = await capCall('Filesystem', 'writeFile', { path: name, data: b64, directory: 'CACHE' });
+      await capCall('Share', 'share', { title: name, files: [w.uri], dialogTitle: 'Save or send ' + name });
+    } catch (err) { if (!/cancel/i.test(String(err && err.message))) showToast('Could not save the file: ' + ((err && err.message) || err)); }
+  }, true);
 }
 
 async function checkForUpdates() {
@@ -5896,6 +5936,21 @@ function clearFind() {
   if (f) { f.value = ''; f.focus(); }
   const c = document.getElementById('findClear'); if (c) c.style.display = 'none';
   closeSugg();
+  if (unitChosen()) clearUnit();          // v55: the x also lets go of the chosen vehicle
+}
+// v55: is a vehicle on the card? / put the home screen back to no vehicle.
+function unitChosen() {
+  const v = id => ((document.getElementById(id) || {}).value || '').trim();
+  return !!(v('truckNo') || v('vehType') || _manualEntry || _pickedIdx >= 0);
+}
+function clearUnit() {
+  _pickedIdx = -1; _pickedSnap = null; _manualEntry = false;
+  ['fslInput', 'truckNo', 'vehType', 'vehMake', 'driverName', 'location'].forEach(id => {
+    const e = document.getElementById(id); if (e) { e.value = ''; e.dataset.autofilled = ''; e.style.fontSize = ''; } });
+  const f = document.getElementById('fleetFind'); if (f) f.value = '';
+  const c = document.getElementById('findClear'); if (c) c.style.display = 'none';
+  const eb = document.getElementById('editBanner'); if (eb) eb.classList.remove('show');
+  closeSugg(); renderUnitCard();
 }
 
 function checklistPointCount(vehId) {
@@ -6036,7 +6091,8 @@ const truck3d = (function () {
       truck = new THREE.Group(); scene.add(truck);
       host.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; try { host.setPointerCapture(e.pointerId); } catch (x) {} });
       host.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - lx; lx = e.clientX; rot += dx * .012; vel = dx * .0006; if (reduce) frame(); });
-      host.addEventListener('pointerup', () => { drag = false; if (Math.abs(vel) < .003) vel = .005 * Math.sign(vel || 1); });
+      const up = () => { drag = false; };
+      host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
       window.addEventListener('resize', () => { if (!ready) return; const W2 = host.clientWidth || W; renderer.setSize(W2, H); cam.aspect = W2 / H; cam.updateProjectionMatrix(); frame(); });
       document.addEventListener('visibilitychange', () => { if (document.hidden) running = false; else loop(); });
       ready = true;
@@ -6147,13 +6203,21 @@ const truck3d = (function () {
   function loop() {
     if (running || !ready) return;
     running = true;
-    (function step() {
+    // v55: steady turn measured in seconds, not screen frames (fast phone
+    // screens turned it twice as fast), no bobbing, and a flick slows back down.
+    let last = 0;
+    (function step(ts) {
       if (!visible()) { running = false; return; }
-      if (!drag && !reduce) rot += vel;
-      t += .03; truck.position.y = reduce ? 0 : Math.sin(t) * .03;
+      const dt = last && ts ? Math.min(.05, (ts - last) / 1000) : 0; last = ts || 0;
+      if (!drag && !reduce) {
+        const base = .005 * Math.sign(vel || 1);
+        vel += (base - vel) * Math.min(1, dt * 2);
+        rot += vel * 60 * dt;
+      }
+      truck.position.y = 0;
       frame();
       requestAnimationFrame(step);
-    })();
+    })(0);
   }
 
   return {
@@ -7668,7 +7732,7 @@ const gd = {
   lastError: ''
 };
 
-function gdConfigured() { return !!GDRIVE_CLIENT_ID; }
+function gdConfigured() { return !!GDRIVE_CLIENT_ID && !IS_NATIVE; }   // v55: Google blocks this sign-in inside the Android app
 function gdOn() { return gdConfigured() && !!gd.state().on; }
 function gdPending() { return Object.keys(gd.queue()).length; }
 function gdIsReportKey(k) { return typeof k === 'string' && (k.startsWith('insp:') || k.startsWith('draft:')); }
@@ -8709,11 +8773,11 @@ function backAtRoot() { return !backOpenLayer() && backActiveScreen() === 'scree
 // second back closes the app.
 let _backHasGuard = false, _backIgnorePop = 0, _backExitWin = false, _backExitTimer = null, _cw = null;
 function cwArm() {
-  if (_cw || _backExitWin || typeof CloseWatcher !== 'function') return;
+  if (_nativeBack || _cw || _backExitWin || typeof CloseWatcher !== 'function') return;
   try { _cw = new CloseWatcher(); _cw.onclose = () => { _cw = null; backHandle(false); }; } catch (e) { _cw = null; }
 }
 function backSync() {
-  if (_backExitWin) return;
+  if (_nativeBack || _backExitWin) return;
   cwArm();
   if (history.state && history.state.ayn) return;
   if (!(navigator.userActivation && navigator.userActivation.isActive)) return;   // only during a tap
@@ -8732,6 +8796,9 @@ function backEndExitWindow() {
 function backHandle(fromHistory) {
   const close = backOpenLayer();
   if (close) { close(); if (fromHistory) backReturn(); else cwArm(); return; }
+  if (backAtRoot() && typeof unitChosen === 'function' && unitChosen()) {   // v55: back lets go of the vehicle first
+    clearUnit(); if (fromHistory) backReturn(); else cwArm(); return;
+  }
   if (backAtRoot()) {
     showToast('Press back again to close the app');
     _backExitWin = true;
@@ -8748,7 +8815,32 @@ function backHandle(fromHistory) {
   else if (scr !== 'screen-setup') showScreen('screen-setup');
   if (fromHistory) backReturn(); else cwArm();
 }
+// v55: in the Android app the App add-on hands every back press to us directly,
+// so no history or CloseWatcher tricks are needed there.
+let _nativeBack = false, _nbExitUntil = 0;
+function nativeBackPress() {
+  const close = backOpenLayer();
+  if (close) { close(); return; }
+  if (document.body.classList.contains('locked')) { capCall('App', 'minimizeApp').catch(() => {}); return; }
+  if (backAtRoot()) {
+    if (unitChosen()) { clearUnit(); return; }
+    if (Date.now() < _nbExitUntil) { capCall('App', 'exitApp').catch(() => {}); return; }
+    _nbExitUntil = Date.now() + 2200; showToast('Press back again to close the app'); return;
+  }
+  const scr = backActiveScreen();
+  if (scr === 'screen-format') showScreen('screen-checklist');
+  else if (scr === 'screen-report') newInspection();
+  else if (scr === 'screen-checklist') goBack();
+  else if (scr !== 'screen-setup') showScreen('screen-setup');
+}
+try {
+  if (typeof capOk === 'function' && capOk('App') && window.capacitorExports && capacitorExports.registerPlugin) {
+    capacitorExports.registerPlugin('App').addListener('backButton', nativeBackPress);
+    _nativeBack = true;
+  }
+} catch (e) { _nativeBack = false; }
 window.addEventListener('popstate', () => {
+  if (_nativeBack) return;
   if (_backIgnorePop > 0) { _backIgnorePop--; return; }
   if (history.state && history.state.ayn) return;          // arrived on the guard some other way
   if (_backExitWin) return;                                 // already warned, standing on the first entry
@@ -8851,9 +8943,24 @@ async function lockDisable() {
 }
 
 // ── fingerprint (WebAuthn platform authenticator, checked on this phone)
-function bioSupported() { return !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext); }
-async function bioAvailable() { try { return bioSupported() && await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; } }
+// v55: inside the Android app the phone's own fingerprint prompt is used
+// (the in-app browser has no WebAuthn). Same device key, same vault.
+const bioNative = () => typeof capOk === 'function' && capOk('NativeBiometric');
+const bioAsk = () => capCall('NativeBiometric', 'verifyIdentity', { reason: 'Unlock Ayn Fleet', title: 'Ayn Fleet', subtitle: 'Use your fingerprint', negativeButtonText: 'Use PIN' });
+function bioSupported() { return bioNative() || !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext); }
+async function bioAvailable() {
+  if (bioNative()) { try { return !!(await capCall('NativeBiometric', 'isAvailable', { useFallback: false })).isAvailable; } catch (e) { return false; } }
+  try { return bioSupported() && await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; }
+}
 async function bioEnroll() {
+  if (bioNative()) {
+    await bioAsk();
+    const dev = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['wrapKey', 'unwrapKey']);
+    await keyPut('dev', dev);
+    const c = lockCfg(); c.cred = 'android'; c.wrapDev = await wrapWith(dev, _vaultKey);
+    localStorage.setItem(LOCK_CFG, JSON.stringify(c));
+    return;
+  }
   const cred = await navigator.credentials.create({ publicKey: {
     challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'Ayn Fleet' },
     user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'inspector', displayName: (localStorage.getItem('savedInspectorName') || 'Inspector') },
@@ -8866,6 +8973,7 @@ async function bioEnroll() {
 }
 async function bioCheck() {
   const c = lockCfg(); if (!c || !c.cred) return false;
+  if (bioNative()) { await bioAsk(); return true; }
   await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)),
     allowCredentials: [{ type: 'public-key', id: b64d(c.cred), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } });
   return true;
