@@ -1049,6 +1049,7 @@
   .stage-tag { position:absolute; left:14px; top:12px; z-index:2; background:#fff; border:1px solid var(--border); border-radius:6px; padding:3px 8px; color:var(--accent); }
   #stage3d { height:178px; touch-action:none; cursor:grab; }
   html.native .web-only { display:none !important; }
+  .st-status { overflow-wrap:anywhere; }   /* v57: a long address in a message never runs off the card */
   .unit-x { position:absolute; top:10px; right:10px; z-index:2; border:1px solid var(--line, #d5ddd9); background:#fff; color:#2c3a34;
             font:700 12.5px/1 inherit; padding:7px 11px; border-radius:999px; cursor:pointer; min-height:32px; }
   .unit-card.idle .unit-x { display:none; }
@@ -2247,7 +2248,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '56';
+const APP_VERSION = '57';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -2257,6 +2258,9 @@ const APP_VERSION = '56';
 // offers "Update now". Reports stay: the app's storage does not change.
 const IS_NATIVE = !!(window.Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform());
 const UPDATE_INFO_URL = 'https://wmdispatch.github.io/version.json';
+// v57: the updater only accepts a file with its SHA-256 fingerprint. GitHub
+// publishes one for every release file; read it from GitHub's public API.
+const UPDATE_RELEASE_API = 'https://api.github.com/repos/Wmdispatch/wmdispatch.github.io/releases/tags/web-v';
 const nu = (m, o) => Capacitor.nativePromise('CapacitorUpdater', m, o || {});
 let _nuBusy = false, _nuLast = 0, _nuReady = null;
 async function nativeCheckUpdate(say) {
@@ -2273,13 +2277,23 @@ async function nativeCheckUpdate(say) {
     say('Downloading v' + v.version + '…');
     const list = await nu('list').catch(() => ({ bundles: [] }));
     let b = (list.bundles || []).find(x => x.version === String(v.version) && x.status !== 'error');
-    if (!b) b = await nu('download', { url: v.url, version: String(v.version) });
+    if (!b) {
+      const rr = await fetch(UPDATE_RELEASE_API + v.version, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+      const rel = rr.ok ? await rr.json() : null;
+      const asset = rel && (rel.assets || []).find(a => a.name === 'www.zip');
+      if (!asset || !/^sha256:[0-9a-f]{64}$/.test(asset.digest || '')) throw new Error('prep');
+      b = await nu('download', { url: asset.browser_download_url, version: String(v.version), checksum: asset.digest.slice(7) });
+    }
     await nu('next', { id: b.id }).catch(() => {});            // used at the next start even if not tapped
     _nuReady = () => nu('set', { id: b.id });                  // reloads into the new version
     showUpdateBanner(_nuReady);
     say('Version ' + v.version + ' is ready. Tap Update now at the bottom.');
   } catch (e) {
-    say('Could not update now: ' + (e.message || e) + '. It will try again later.');
+    // v57: short, plain messages; the technical reason goes to the log only.
+    try { console.warn('update failed', e); } catch (x) {}
+    say(e && e.message === 'prep' ? 'A new version is being prepared. Try again in a few minutes.'
+      : !navigator.onLine ? 'No internet. Connect and check again.'
+      : 'Could not download the update. It will try again later.');
   } finally { _nuBusy = false; }
 }
 if (IS_NATIVE) {

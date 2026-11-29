@@ -10,5 +10,6 @@
       "autoUpdate": false,
       "resetWhenUpdate": true
     }
-  }
+  },
+  "backgroundColor": "#eef2f0"
 }
