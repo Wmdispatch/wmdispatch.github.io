@@ -1806,7 +1806,7 @@
         </div>
         <div class="st-card">
           <div class="st-head"><div><div class="st-title">Backup file</div>
-            <div class="st-sub">Save all reports to one file, or load them back</div></div></div>
+            <div class="st-sub">Save all reports and drafts to one file, or load them back</div></div></div>
           <div class="st-actions">
             <button class="st-btn" onclick="exportAllReports()">Export backup</button>
             <button class="st-btn" onclick="document.getElementById('importFileInput').click()">Restore backup</button>
@@ -2302,7 +2302,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '63';
+const APP_VERSION = '64';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -5315,13 +5315,22 @@ async function exportAllReports() {
         } catch (e) { /* skip corrupted */ }
       }
     }
-    if (!reports.length) { showToast('No saved inspections to export'); return; }
+    // v64: drafts go into the backup file too.
+    const drafts = [];
+    try {
+      const dl = await window.storage.list('draft:');
+      for (const key of ((dl && dl.keys) || [])) {
+        try { const r = await window.storage.get(key); if (r && r.value) drafts.push(JSON.parse(r.value)); } catch (e) {}
+      }
+    } catch (e) {}
+    if (!reports.length && !drafts.length) { showToast('No saved inspections or drafts to export'); return; }
     const backup = {
       app: 'FleetInspection',
-      backupVersion: 1,
+      backupVersion: 2,
       exportedAt: new Date().toISOString(),
       counters: Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('reportCounter_')).map(k => [k, localStorage.getItem(k)])),
       reports,
+      drafts,
     };
     const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -5333,7 +5342,7 @@ async function exportAllReports() {
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    showToast(`⬆ Exported ${reports.length} inspection(s)`);
+    showToast(`⬆ Exported ${reports.length} report${reports.length === 1 ? '' : 's'} and ${drafts.length} draft${drafts.length === 1 ? '' : 's'}`);
   } catch (e) {
     console.error('export failed:', e);
     showToast('Export failed: ' + (e.message || e));
@@ -5344,7 +5353,7 @@ async function exportAllReports() {
 // Drive) is checked and cleaned before it is stored: text stays text, photos
 // and signatures must be real images, unknown shapes are refused.
 function cleanRecord(rec) {
-  if (!rec || typeof rec !== 'object' || typeof rec.id !== 'string' || !/^insp:[\w.:-]{1,80}$/.test(rec.id)) return null;
+  if (!rec || typeof rec !== 'object' || typeof rec.id !== 'string' || !/^(insp|draft):[\w.:-]{1,80}$/.test(rec.id)) return null;   // v64: drafts too
   const str = v => (v === null || v === undefined) ? '' : (typeof v === 'string' ? v : (typeof v === 'number' || typeof v === 'boolean') ? String(v) : '');
   const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
   const cleanObj = (o, depth) => {
@@ -5374,6 +5383,10 @@ function cleanRecord(rec) {
     signature: imgSrc(rec.signature), items, inspData: cleanObj(rec.inspData || {}, 0)
   });
   if (rec.isDraft) out.isDraft = true;
+  // v64: Photo Bank photos in drafts must be real images too.
+  if (Array.isArray(rec.photoBank)) out.photoBank = rec.photoBank.slice(0, 500).filter(x => x && typeof x === 'object')
+    .map(x => ({ src: imgSrc(x.src), assignedTo: Number.isInteger(x.assignedTo) ? x.assignedTo : null, status: ['ok', 'fail'].includes(x.status) ? x.status : null }))
+    .filter(x => x.src);
   return out;
 }
 async function importReportsFromFile(input) {
@@ -5389,9 +5402,12 @@ async function importReportsFromFile(input) {
     const existing = new Set();
     const cur = await window.storage.list('insp:');
     if (cur && Array.isArray(cur.keys)) cur.keys.forEach(k => existing.add(k));
+    try { const cd = await window.storage.list('draft:'); ((cd && cd.keys) || []).forEach(k => existing.add(k)); } catch (e) {}
 
     let added = 0, skipped = 0;
-    for (const rec of reports) {
+    // v64: drafts in the file are restored too (backups made before v64 have none).
+    const fileDrafts = (data && Array.isArray(data.drafts)) ? data.drafts : [];
+    for (const rec of reports.concat(fileDrafts)) {
       const clean = cleanRecord(rec);
       if (!clean) { skipped++; continue; }
       if (existing.has(clean.id)) { skipped++; continue; }
@@ -8270,7 +8286,7 @@ async function gdRestore() {
         const s2 = gd.state(); s2.files[key] = { id: f.id, savedAt: '', draft: f.appProperties.aynDraft === '1' }; gd.save(s2);
         if (existing.has(key)) { kept++; continue; }
         const raw = await (await gdFetch(GD_API + '/files/' + f.id + '?alt=media')).json();
-        const rec = String(key).startsWith('insp:') ? cleanRecord(raw) : raw;   // v58: checked like any outside record
+        const rec = cleanRecord(raw);   // v58/v64: reports and drafts are both checked like any outside record
         if (!rec || rec.id !== key) continue;
         await window.storage.set(key, JSON.stringify(rec));
         existing.add(key); added++;
