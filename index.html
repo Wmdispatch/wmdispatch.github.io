@@ -496,15 +496,8 @@
     display: flex; align-items: center; justify-content: center;
   }
   #camVideo {
-    width: 100%; height: 100%; object-fit: cover; display: block;
-    opacity: 0; transition: opacity .12s ease-out; background: #000;
+    width: 100%; height: 100%; object-fit: cover; display: block; background: #000;
   }
-  #camVideo.live { opacity: 1; }
-  .cam-starting { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px;
-    color: rgba(255,255,255,.75); font-size: 14px; pointer-events: none; }
-  .cam-starting.off { display: none; }
-  .cam-spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); border-top-color: #fff; animation: camspin .8s linear infinite; }
-  @keyframes camspin { to { transform: rotate(360deg); } }
   /* top bar */
   .cam-top-bar {
     position: absolute; top: 0; left: 0; right: 0;
@@ -1428,7 +1421,6 @@
 <div class="inapp-cam-overlay" id="inappCamOverlay">
   <div class="cam-viewfinder" id="camViewfinder">
     <video id="camVideo" autoplay playsinline muted poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
-    <div class="cam-starting" id="camStarting"><span class="cam-spin"></span>Starting camera…</div>
     <div class="cam-flash-overlay" id="camFlash"></div>
     <div class="cam-top-bar">
       <button class="cam-close-btn" aria-label="Close camera" onclick="closeInappCam()">✕</button>
@@ -2310,7 +2302,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '61';
+const APP_VERSION = '62';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -7683,7 +7675,6 @@ async function startCamStream() {
   const flipBtn = document.getElementById('camFlipBtn');
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    { const cs = document.getElementById('camStarting'); if (cs) cs.classList.add('off'); }
     video.style.display = 'none';
     noMsg.style.display = 'flex';
     shutter.style.pointerEvents = 'none'; shutter.style.opacity = '0.3';
@@ -7697,10 +7688,9 @@ async function startCamStream() {
     const constraints = {
       video: {
         facingMode: { ideal: camFacingMode },
-        // v40: ask for the sharpest picture the camera can stream (4K where
-        // the phone allows it, otherwise its best, usually Full HD).
-        width: { ideal: 3840 },
-        height: { ideal: 2160 }
+        // v62: 2K (2560 x 1440). Opens faster than 4K and stays sharp enough for defects.
+        width: { ideal: 2560 },
+        height: { ideal: 1440 }
       },
       audio: false
     };
@@ -7708,8 +7698,6 @@ async function startCamStream() {
     if (gen !== _camGen || !camOpen() || document.hidden) { stream.getTracks().forEach(t => t.stop()); return; }   // a newer start, or closed meanwhile
     camStream = stream;
     resetTorchState();
-    // v61: keep the screen black with "Starting camera…" until real frames arrive.
-    video.addEventListener('playing', () => { if (gen === _camGen) { video.classList.add('live'); const cs = document.getElementById('camStarting'); if (cs) cs.classList.add('off'); } }, { once: true });
     video.srcObject = stream;
     video.style.display = 'block';
     noMsg.style.display = 'none';
@@ -7721,7 +7709,6 @@ async function startCamStream() {
     setupPinchZoom(video, stream);
   } catch (err) {
     console.warn('Camera error:', err);
-    { const cs = document.getElementById('camStarting'); if (cs) cs.classList.add('off'); }
     video.style.display = 'none';
     noMsg.style.display = 'flex';
     shutter.style.pointerEvents = 'none'; shutter.style.opacity = '0.3';
@@ -7739,8 +7726,7 @@ function stopCamStream() {
     camStream = null;
   }
   const video = document.getElementById('camVideo');
-  if (video) { video.srcObject = null; video.classList.remove('live'); }
-  const cs = document.getElementById('camStarting'); if (cs) cs.classList.remove('off');
+  if (video) { video.srcObject = null; }
 }
 
 // ─── CAPTURE FRAME ────────────────────────────────────────────────────────
