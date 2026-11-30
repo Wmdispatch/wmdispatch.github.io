@@ -262,6 +262,8 @@
   .report-sig-img { display: block; max-width: 280px; max-height: 110px; background: #fff; border: 1px solid var(--border); border-radius: 6px; }
   .report-sig-name { font-size: 12px; color: var(--text); margin-top: 6px; font-weight: 600; }
 
+  .edit-strip { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #FFF4E0; border: 1px solid #E8B65A; color: #6A4A00; font-size: 13px; line-height: 1.35; }
+  .edit-strip[hidden] { display: none; }
   .print-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 13px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'Rajdhani', sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 8px; }
 
   #photoInputMulti { display: none; }
@@ -1415,7 +1417,7 @@
 <!-- ── IN-APP CAMERA OVERLAY ─────────────────────────────────────────────── -->
 <div class="inapp-cam-overlay" id="inappCamOverlay">
   <div class="cam-viewfinder" id="camViewfinder">
-    <video id="camVideo" autoplay playsinline muted></video>
+    <video id="camVideo" autoplay playsinline muted poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
     <div class="cam-flash-overlay" id="camFlash"></div>
     <div class="cam-top-bar">
       <button class="cam-close-btn" aria-label="Close camera" onclick="closeInappCam()">✕</button>
@@ -1681,10 +1683,10 @@
 
       <div class="sheet-sec">
         <h4>Photos</h4>
-        <div class="toggle-row-ui web-only" style="margin-bottom:12px;">
+        <div class="toggle-row-ui" style="margin-bottom:12px;">
           <div class="toggle-info">
-            <div class="toggle-label-text">Save camera photos to the device</div>
-            <div class="toggle-sub-text">Every shot from the in-app camera is also written out, named after the plate.</div>
+            <div class="toggle-label-text">Save camera photos to the gallery</div>
+            <div class="toggle-sub-text">Every shot from the in-app camera is also saved to the phone, named with the vehicle number and date. In the Android app they go to the Ayn Fleet album.</div>
           </div>
           <div class="toggle-ui" id="setAutoSaveUI" onclick="toggleSetAutoSave()" data-on="true"><div class="toggle-ui-knob"></div></div>
         </div>
@@ -1830,6 +1832,7 @@
 
 <!-- CHECKLIST -->
 <div class="screen" id="screen-checklist" role="main">
+  <div class="edit-strip" id="editStrip" hidden>Editing report <b id="editStripNum"></b>. Changes are saved into this report.</div>
   <div class="veh-info-bar">
     <div>
       <div class="veh-info-name" id="vehInfoName">—</div>
@@ -2024,6 +2027,7 @@
       </div>
       <button class="print-btn" id="printNowBtn" onclick="printWithTemplate()">Print or save as PDF</button>
       <button class="print-btn" id="saveAllPhotosBtn" onclick="downloadAllReportPhotos()" style="border-color:var(--accent);color:var(--accent);">⬇ Save All Photos</button>
+      <button class="print-btn" id="editReportBtn" onclick="editSavedReport()">✎ Edit this report</button>
     </div>
 
     <button class="btn-secondary" onclick="newInspection()">+ New inspection</button>
@@ -2298,7 +2302,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '59';
+const APP_VERSION = '60';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -4683,7 +4687,8 @@ async function generateReportFromFormat() {
     // Peek the next report number without committing the counter.
     // We only persist it after a successful IndexedDB save so a failed
     // save does not silently burn a report number.
-    const reportNum = peekNextReportNumber(inspData.vehId);
+    const editing = !!(_editingKey && inspData.id === _editingKey);   // v59: same number when editing
+    const reportNum = editing ? inspData.reportNum : peekNextReportNumber(inspData.vehId);
     inspData.reportNum = reportNum;
     inspData.format = fmt;
     inspData.showTime = !!showTimeInReport;   // v29: freeze the date/time choice into the record
@@ -4698,10 +4703,12 @@ async function generateReportFromFormat() {
 
     // saveCurrentInspection throws on failure — letting it propagate here
     // means we never navigate to the report on a failed save.
-    await saveCurrentInspection(reportNum);
+    if (editing) inspData.editedAt = new Date().toISOString();
+    await saveCurrentInspection(reportNum, editing ? _editingKey : undefined);
 
     // Commit the counter only after the save succeeded.
-    commitReportNumber(inspData.vehId);
+    if (!editing) commitReportNumber(inspData.vehId);
+    if (editing) { _editingKey = null; editStripRender(); }
     // v58: the draft this report came from is finished; remove it so it cannot be finished twice.
     if (_activeDraftId) { try { await window.storage.delete(_activeDraftId); } catch (e) {} _activeDraftId = null; }
 
@@ -4719,6 +4726,7 @@ async function generateReportFromFormat() {
     // unhandled error escaped the catch block above.
     _generatingReport = false;
     if (genBtn) { genBtn.disabled = false; genBtn.textContent = GEN_BTN_LABEL; }
+    editStripRender();   // v59: label follows edit mode
   }
 }
 
@@ -4978,7 +4986,7 @@ function buildFormatD() {
 
 // ─── SAVE INSPECTIONS ──────────────────────────────────────────────────────────
 
-async function saveCurrentInspection(reportNum) {
+async function saveCurrentInspection(reportNum, keepId, quiet) {
   // NOTE: intentionally does NOT catch-and-swallow its own errors below.
   // Callers (e.g. generateReportFromFormat) rely on this throwing so a failed
   // save never gets treated as success — no counter commit, no navigation,
@@ -4991,7 +4999,7 @@ async function saveCurrentInspection(reportNum) {
     priority: it.status === 'fail' ? itemPriority(it) : (it.priority || '')   // v58: frozen at save, so a saved report never changes later
   }));
 
-  const id = 'insp:' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);  // BUG NEW-6 FIXED: added random suffix
+  const id = keepId || ('insp:' + Date.now() + '-' + Math.random().toString(36).slice(2, 7));  // BUG NEW-6 FIXED: added random suffix; v59: keepId when editing
   // F-02: capture the inspector signature (empty string if the canvas is blank)
   // v38: the signature saved in Settings goes on every report automatically.
   const signature = getSignatureDataUrl() || savedSignature();
@@ -5015,7 +5023,7 @@ async function saveCurrentInspection(reportNum) {
   inspData.id = id; // only set so editReportId can update it after a confirmed successful save
   // ── Clear session snapshot — this inspection is now fully saved ──
   clearSessionSnapshot();
-  showToast('Inspection saved: ' + reportNum);
+  if (!quiet) showToast((keepId ? 'Report updated: ' : 'Inspection saved: ') + reportNum);
 }
 
 function openDrawer() {
@@ -5249,6 +5257,7 @@ async function viewSavedReport(storageKey) {
     const r = await window.storage.get(storageKey);
     if (!r || !r.value) { showToast('Could not load report'); return; }
     const rec = JSON.parse(r.value);
+    _editingKey = null; editStripRender();   // v59
     items = Array.isArray(rec.items) ? rec.items : [];  // BUG NEW-2 FIXED: guard against non-array
     inspData = {...rec.inspData, reportNum: rec.reportNum, format: rec.format, signature: rec.signature || (rec.inspData && rec.inspData.signature) || '', id: rec.id};   // v26: id lets edits persist
     vehicleRating = inspData.vehicleRating || null;   // v30: rehydrate from record
@@ -5440,7 +5449,7 @@ const SET_MAXEDGE_KEY  = 'photoMaxEdge';        // v32 F5
 
 // Which camera captures get auto-saved. 'bank' = Photo Bank camera only
 // (as specified). Change to 'all' to include the per-item camera too.
-const AUTOSAVE_CAM_SCOPE = 'bank';
+const AUTOSAVE_CAM_SCOPE = 'all';   // v59: every in-app camera shot, not only the Photo Bank
 
 // Two distinct values on purpose:
 //   showTimeSetting  — the saved preference (App Settings). Persisted.
@@ -5704,16 +5713,34 @@ function autoSaveStamp() {
 
 function autoSaveFileName() {
   autoSaveSeq++;
-  return `${autoSavePlateName()}_${autoSaveStamp()}_${String(autoSaveSeq).padStart(2,'0')}.jpg`;
+  // v59: vehicle number and date first, e.g. 6416-NRA_2026-11-30_083012_01.jpg
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${autoSavePlateName()}_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_${String(autoSaveSeq).padStart(2,'0')}.jpg`;
+}
+// v59: Android app. Writes the photo into Pictures/Ayn Fleet, where the gallery shows it.
+let _galWarned = false;
+async function saveToGalleryNative(dataUrl) {
+  const name = autoSaveFileName();
+  if (!capOk('Filesystem')) {
+    if (!_galWarned) { _galWarned = true; showToast('Install the latest Ayn Fleet app to save photos to the gallery'); }
+    return;
+  }
+  try {
+    const b64 = String(dataUrl).split(',')[1] || '';
+    await capCall('Filesystem', 'writeFile', { path: 'Pictures/Ayn Fleet/' + name, data: b64, directory: 'EXTERNAL_STORAGE', recursive: true });
+  } catch (e) {
+    console.error('gallery save failed:', e);
+    if (!_galWarned) { _galWarned = true; showToast('Could not save the photo to the gallery. It is kept in the app.'); }
+  }
 }
 
 // Called from captureFrame() for every in-app camera shot.
 function autoSaveCapturedPhoto(dataUrl) {
   // v58: in the Android app photos stay inside the app (no share screen after every
   // shot); "Save all photos" on the report sends them out in one go.
-  if (IS_NATIVE) return;
   if (!autoSavePhotos) return;
   if (AUTOSAVE_CAM_SCOPE === 'bank' && camMode !== 'bank') return;
+  if (IS_NATIVE) { saveToGalleryNative(dataUrl); return; }   // v59: silent, straight to the gallery
   if (autoSaveMode === 'share') { autoSaveQueue.push(dataUrl); return; }
   try {
     const blob = new Blob([dataUrlToBytes(dataUrl)], { type: 'image/jpeg' });
@@ -7149,10 +7176,24 @@ window.addEventListener('load', () => {
 //    Android can evict it from memory. visibilitychange→hidden is the reliable
 //    mobile signal; pagehide is a belt-and-braces fallback. Only snapshots when an
 //    inspection is actually in progress. ──
+// v59: true once anything has been recorded (a mark, a note, a photo or a bank photo).
+function inspHasWork() {
+  return !!(items && items.length && inspData && inspData.truckNo) &&
+    (items.some(x => !!x.status || (x.note && String(x.note).trim()) || (x.photos && x.photos.length)) || (photoBank && photoBank.length > 0));
+}
+let _bgSaving = false;
 function flushSnapshotIfActive() {
   if (!(items && items.length && inspData && inspData.truckNo)) return;
+  // v59: editing a saved report. Closing the app keeps the changes in that report.
+  if (_editingKey && inspData.id === _editingKey) { if (!_bgSaving) { _bgSaving = true; saveEditedReport(true).finally(() => { _bgSaving = false; }); } return; }
   saveSessionSnapshot();   // immediate sync lite write (screen + statuses + notes)
   saveFullSnapshotNow();   // force the photo write now — don't wait for the debounce
+  // v59: closing or leaving the app during an inspection also keeps it in Saved > Drafts.
+  if (!(inspData && inspData.id) && inspHasWork() && !_bgSaving) {
+    _bgSaving = true;
+    saveDraft(true).then(() => { try { localStorage.setItem(SNAP_KEY, JSON.stringify(buildLiteSnapshot())); } catch (e) {} })
+      .finally(() => { _bgSaving = false; });
+  }
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') flushSnapshotIfActive();
@@ -7270,6 +7311,7 @@ function buildLiteSnapshot() {
     photoBank: photoBank.map(p => ({ assignedTo: p.assignedTo })),  // metadata only
     photoBankCount: photoBank.length,
     selectedFormat: selectedFormat,
+    activeDraftId: _activeDraftId || null,   // v59: stays linked to its draft after a restart
     savedAt: Date.now()
   };
 }
@@ -7340,6 +7382,7 @@ function restoreSessionSnapshot() {
     // IndexedDB full snapshot once the screen is back up — see below.
     photoBank = [];
     selectedFormat = snap.selectedFormat || 'S2';
+    if (snap.activeDraftId) _activeDraftId = snap.activeDraftId;   // v59
 
     const veh = VEHICLES[inspData.vehId] || {name: inspData.vehType, icon:'🚛'};
     document.getElementById('headerSub').textContent = `${inspData.truckNo} · ${inspData.vehType}`;
@@ -7410,6 +7453,7 @@ async function hydratePhotosFromFullSnapshot() {
 }
 
 async function goHome(){
+  if (_editingKey && inspData && inspData.id === _editingKey) { await leaveEditing(false); return; }   // v59
   // v58: leaving an unfinished inspection keeps it as a draft instead of deleting it.
   const inProgress = !(inspData && inspData.id) && items.length > 0 && items.some(x => x.status !== null);
   if (inProgress) {
@@ -7420,7 +7464,53 @@ async function goHome(){
   newInspection();
   if (inProgress) showToast('Kept as a draft. Resume it from Saved > Drafts.');
 }
+// v59: edit a saved report. The report keeps its number and date; the changes
+// are saved into the same record (and sent to the server again when connected).
+var _editingKey = null;   // var: read by startup and background handlers before this line runs
+function editStripRender() {
+  const el = document.getElementById('editStrip');
+  if (!el) return;
+  const on = !!(_editingKey && inspData && inspData.id === _editingKey);
+  el.hidden = !on;
+  if (on) document.getElementById('editStripNum').textContent = inspData.reportNum || '';
+  const g = document.querySelector('#screen-format .btn-primary');
+  if (g && !_generatingReport) g.textContent = on ? 'Save changes' : 'Generate report';
+}
+function editSavedReport() {
+  if (!(inspData && typeof inspData.id === 'string' && inspData.id.startsWith('insp:'))) { showToast('Open a saved report first'); return; }
+  _editingKey = inspData.id;
+  _activeDraftId = null;
+  const veh = VEHICLES[inspData.vehId] || { name: inspData.vehType, icon: '🚛' };
+  document.getElementById('headerSub').textContent = `${inspData.truckNo} · ${inspData.vehType}`;
+  document.getElementById('vehInfoName').textContent = veh.name;
+  document.getElementById('vehInfoSub').textContent = `${veh.type || 'Vehicle'} · Unit: ${inspData.truckNo}`;
+  rebuildChecklistPreserveState();
+  editStripRender();
+  showScreen('screen-checklist');
+  showToast('Editing ' + (inspData.reportNum || 'report') + '. Tap Save changes when done.');
+}
+async function saveEditedReport(quiet) {
+  if (!_editingKey || !inspData || inspData.id !== _editingKey) return false;
+  try {
+    inspData.vehicleRating = vehicleRating;
+    inspData.driverRating = driverRating;
+    inspData.editedAt = new Date().toISOString();
+    await saveCurrentInspection(inspData.reportNum, _editingKey, quiet);
+    return true;
+  } catch (e) { if (!quiet) showToast('Could not save the changes: ' + (e.message || e)); return false; }
+}
+async function leaveEditing(toReport) {
+  const key = _editingKey;
+  if (confirm('Save your changes to report ' + (inspData.reportNum || '') + '?\n\nOK saves them. Cancel leaves without saving.')) {
+    if (!(await saveEditedReport(false))) return;
+  }
+  _editingKey = null; editStripRender();
+  if (toReport) { await viewSavedReport(key); return; }
+  clearSessionSnapshot(); newInspection(); showScreen('screen-home');
+}
+
 async function goBack() {
+  if (_editingKey && inspData && inspData.id === _editingKey) { await leaveEditing(true); return; }   // v59
   // v58: leaving an unfinished inspection keeps it as a draft (same as the logo).
   const inProgress = !(inspData && inspData.id) && items.length > 0 && items.some(x => x.status !== null);
   if (inProgress) {
@@ -7438,6 +7528,7 @@ async function goBack() {
   showScreen('screen-setup');
 }
 function newInspection(){
+  _editingKey = null; editStripRender();   // v59
   items=[]; inspData={};
   photoBank = [];   // ← clear photo bank
   _activeDraftId = null;   // v32 F4: next Save Draft starts a record for the new unit
