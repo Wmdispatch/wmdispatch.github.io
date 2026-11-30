@@ -497,7 +497,14 @@
   }
   #camVideo {
     width: 100%; height: 100%; object-fit: cover; display: block;
+    opacity: 0; transition: opacity .12s ease-out; background: #000;
   }
+  #camVideo.live { opacity: 1; }
+  .cam-starting { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px;
+    color: rgba(255,255,255,.75); font-size: 14px; pointer-events: none; }
+  .cam-starting.off { display: none; }
+  .cam-spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); border-top-color: #fff; animation: camspin .8s linear infinite; }
+  @keyframes camspin { to { transform: rotate(360deg); } }
   /* top bar */
   .cam-top-bar {
     position: absolute; top: 0; left: 0; right: 0;
@@ -686,6 +693,9 @@
   .section-panel.search-empty::before { content: 'No items match your search in this section.'; display: block; font-size: 13px; color: var(--muted); padding: 16px; text-align: center; }
 
   /* DRAFT SAVE */
+  .draft-top { margin: 0 0 12px; background: rgba(224,123,0,0.08); border-color: rgba(224,123,0,0.3); color: var(--accent); }
+  .draft-top-sub { font-weight: 500; font-size: 0.85em; opacity: 0.85; }
+  body.editing-report .draft-btn { display: none !important; }
   .draft-bar { background: rgba(224,123,0,0.1); border: 1.5px solid rgba(224,123,0,0.3); border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .draft-bar-text { font-size: 12px; color: var(--accent); flex: 1; font-weight: 600; }
   .draft-bar-sub { font-size: 10px; color: var(--muted); font-weight: 400; display: block; margin-top: 1px; }
@@ -1418,6 +1428,7 @@
 <div class="inapp-cam-overlay" id="inappCamOverlay">
   <div class="cam-viewfinder" id="camViewfinder">
     <video id="camVideo" autoplay playsinline muted poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+    <div class="cam-starting" id="camStarting"><span class="cam-spin"></span>Starting camera…</div>
     <div class="cam-flash-overlay" id="camFlash"></div>
     <div class="cam-top-bar">
       <button class="cam-close-btn" aria-label="Close camera" onclick="closeInappCam()">✕</button>
@@ -1839,6 +1850,7 @@
       <div class="veh-info-sub" id="vehInfoSub">—</div>
     </div>
   </div>
+  <button class="btn-secondary draft-btn draft-top" style="background:rgba(224,123,0,0.08);border-color:rgba(224,123,0,0.3);color:var(--accent);margin:0 0 12px;" onclick="saveDraft()">💾 Save draft<span class="draft-top-sub" id="draftBarSub"></span></button>
   <!-- Photo Bank bar -->
   <div class="photo-bank-bar" id="photoBankBar">
     <div class="photo-bank-bar-info">
@@ -1846,10 +1858,6 @@
       <div class="photo-bank-bar-sub">Capture all photos first, then assign to inspection points</div>
     </div>
     <button class="open-pb-btn" onclick="openPhotoBank()">Open</button>
-  </div>
-  <div class="draft-bar" id="draftBar" style="display:none;">
-    <div class="draft-bar-text">🕓 Draft Saved<span class="draft-bar-sub" id="draftBarSub">Tap to save progress</span></div>
-    <button class="draft-save-btn" onclick="saveDraft()">💾 Save Draft</button>
   </div>
   <div class="progress-wrap">
     <div class="progress-label"><span>Progress</span><span id="progressText">0 / 0</span></div>
@@ -1886,7 +1894,7 @@
     </div>
   </div>
   <button class="btn-primary" onclick="goToFormatScreen()">Next: choose report style</button>
-  <button class="btn-secondary" style="background:rgba(224,123,0,0.08);border-color:rgba(224,123,0,0.3);color:var(--accent);" onclick="saveDraft()">💾 Save draft</button>
+  <button class="btn-secondary draft-btn" style="background:rgba(224,123,0,0.08);border-color:rgba(224,123,0,0.3);color:var(--accent);" onclick="saveDraft()">💾 Save draft</button>
   <button class="btn-secondary" onclick="goBack()">&#8592; Back</button>
 </div>
 
@@ -2302,7 +2310,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '60';
+const APP_VERSION = '61';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -4306,7 +4314,7 @@ async function saveDraft(quiet) {
     await window.storage.set(id, JSON.stringify(draft));
     const done = items.filter(x=>x.status!==null).length;
     const sub = document.getElementById('draftBarSub');
-    if (sub) sub.textContent = `Saved at ${new Date().toLocaleTimeString('en-SA',{hour:'2-digit',minute:'2-digit'})} · ${done}/${items.length} checked`;
+    if (sub) sub.textContent = ` · saved ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`;
     if (!quiet) showToast(revision > 1
       ? `✅ Draft updated (rev ${revision}) — you can resume later`
       : '✅ Draft saved — you can resume later');
@@ -7472,6 +7480,7 @@ function editStripRender() {
   if (!el) return;
   const on = !!(_editingKey && inspData && inspData.id === _editingKey);
   el.hidden = !on;
+  document.body.classList.toggle('editing-report', on);
   if (on) document.getElementById('editStripNum').textContent = inspData.reportNum || '';
   const g = document.querySelector('#screen-format .btn-primary');
   if (g && !_generatingReport) g.textContent = on ? 'Save changes' : 'Generate report';
@@ -7529,6 +7538,7 @@ async function goBack() {
 }
 function newInspection(){
   _editingKey = null; editStripRender();   // v59
+  { const ds = document.getElementById('draftBarSub'); if (ds) ds.textContent = ''; }   // v61
   items=[]; inspData={};
   photoBank = [];   // ← clear photo bank
   _activeDraftId = null;   // v32 F4: next Save Draft starts a record for the new unit
@@ -7673,6 +7683,7 @@ async function startCamStream() {
   const flipBtn = document.getElementById('camFlipBtn');
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    { const cs = document.getElementById('camStarting'); if (cs) cs.classList.add('off'); }
     video.style.display = 'none';
     noMsg.style.display = 'flex';
     shutter.style.pointerEvents = 'none'; shutter.style.opacity = '0.3';
@@ -7697,6 +7708,8 @@ async function startCamStream() {
     if (gen !== _camGen || !camOpen() || document.hidden) { stream.getTracks().forEach(t => t.stop()); return; }   // a newer start, or closed meanwhile
     camStream = stream;
     resetTorchState();
+    // v61: keep the screen black with "Starting camera…" until real frames arrive.
+    video.addEventListener('playing', () => { if (gen === _camGen) { video.classList.add('live'); const cs = document.getElementById('camStarting'); if (cs) cs.classList.add('off'); } }, { once: true });
     video.srcObject = stream;
     video.style.display = 'block';
     noMsg.style.display = 'none';
@@ -7708,6 +7721,7 @@ async function startCamStream() {
     setupPinchZoom(video, stream);
   } catch (err) {
     console.warn('Camera error:', err);
+    { const cs = document.getElementById('camStarting'); if (cs) cs.classList.add('off'); }
     video.style.display = 'none';
     noMsg.style.display = 'flex';
     shutter.style.pointerEvents = 'none'; shutter.style.opacity = '0.3';
@@ -7725,7 +7739,8 @@ function stopCamStream() {
     camStream = null;
   }
   const video = document.getElementById('camVideo');
-  if (video) { video.srcObject = null; }
+  if (video) { video.srcObject = null; video.classList.remove('live'); }
+  const cs = document.getElementById('camStarting'); if (cs) cs.classList.remove('off');
 }
 
 // ─── CAPTURE FRAME ────────────────────────────────────────────────────────
