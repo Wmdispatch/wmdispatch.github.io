@@ -2302,7 +2302,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '62';
+const APP_VERSION = '63';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -2428,8 +2428,10 @@ function showUpdateBanner(worker) {
     bar.innerHTML = '<span><strong>&#8635; Update available.</strong> A newer version of the app is ready.</span>';
     const btn = document.createElement('button');
     btn.textContent = 'Update now';
-    btn.onclick = () => {
+    btn.onclick = async () => {
       btn.disabled = true; btn.textContent = 'Updating\u2026';
+      try { if (!(await keepCurrentWork())) { btn.disabled = false; btn.textContent = 'Update now'; return; } } catch (e) {}   // v63
+      try { flushSnapshotIfActive(); } catch (e) {}
       _updateRequested = true;
       if (typeof worker === 'function') {                       // v54: Android app update
         Promise.resolve().then(worker).catch(() => {                // v58: never stuck on "Updating…"
@@ -4282,8 +4284,10 @@ function draftKeyForUnit(unit) {
 
 async function saveDraft(quiet) {
   try {
-    const id = _activeDraftId || draftKeyForUnit(inspData.truckNo);
+    // v63: a new draft gets its own key, so a second inspection of the same vehicle never overwrites an older draft.
+    const id = _activeDraftId || (draftKeyForUnit(inspData.truckNo) + '_' + Date.now().toString(36));
     _activeDraftId = id;
+    inspData.vehicleRating = vehicleRating; inspData.driverRating = driverRating;   // v63: ratings go with the draft
     let revision = 1, createdAt = new Date().toISOString();
     try {
       const prev = await window.storage.get(id);
@@ -4333,6 +4337,7 @@ async function loadDrafts() {
 
 async function resumeDraft(draftId) {
   try {
+    if (!(await keepCurrentWork(draftId))) return;   // v63: keep the inspection on screen first (before reading, so the latest is read)
     const r = await window.storage.get(draftId);
     if (!r || !r.value) { showToast('Could not load draft'); return; }
     const draft = JSON.parse(r.value);
@@ -4344,6 +4349,7 @@ async function resumeDraft(draftId) {
     }
     items = draft.items;
     inspData = {...draft.inspData};
+    vehicleRating = inspData.vehicleRating || null; driverRating = inspData.driverRating || null; syncRatingButtons();   // v63
     // ── Restore photo bank (if it was saved) ──
     photoBank = (draft.photoBank || []).map(p => ({...p}));
     _activeDraftId = draft.id || draftId;   // v32 F4: keep saving back to this record
@@ -4510,6 +4516,7 @@ function setRating(kind, val) {
   const cur  = (kind === 'vehicle') ? vehicleRating : driverRating;
   const next = (cur === val) ? null : val;
   if (kind === 'vehicle') vehicleRating = next; else driverRating = next;
+  if (inspData) { inspData.vehicleRating = vehicleRating; inspData.driverRating = driverRating; }   // v63: kept in drafts and the autosave
   document.querySelectorAll(`.rate-seg[data-kind="${kind}"] .rate-btn`)
     .forEach(b => b.classList.toggle('active', b.dataset.val === next));
 }
@@ -5254,6 +5261,7 @@ function toggleGroup(id) {
 
 async function viewSavedReport(storageKey) {
   try {
+    if (!(await keepCurrentWork(storageKey))) return;   // v63: keep what is on screen first, then read
     const r = await window.storage.get(storageKey);
     if (!r || !r.value) { showToast('Could not load report'); return; }
     const rec = JSON.parse(r.value);
@@ -7178,8 +7186,25 @@ window.addEventListener('load', () => {
 //    inspection is actually in progress. ──
 // v59: true once anything has been recorded (a mark, a note, a photo or a bank photo).
 function inspHasWork() {
-  return !!(items && items.length && inspData && inspData.truckNo) &&
-    (items.some(x => !!x.status || (x.note && String(x.note).trim()) || (x.photos && x.photos.length)) || (photoBank && photoBank.length > 0));
+  if (!(items && items.length && inspData && inspData.truckNo)) return false;
+  const db = inspData.driverBehavior;
+  return items.some(x => !!x.status || (x.note && String(x.note).trim()) || (x.photos && x.photos.length)) ||
+    (photoBank && photoBank.length > 0) || !!vehicleRating || !!driverRating ||
+    !!(db && ((db.ratings && Object.keys(db.ratings).some(k => db.ratings[k])) || (db.comment && String(db.comment).trim())));
+}
+// v63: before anything replaces the inspection on screen (opening a saved report, resuming
+// another draft, installing an update), keep it: an edit goes into its report, an
+// unfinished inspection goes to Drafts. Returns false only if it could not be kept.
+async function keepCurrentWork(nextKey) {
+  if (_editingKey && inspData && inspData.id === _editingKey) {
+    const ok = await saveEditedReport(true); if (ok) { _editingKey = null; editStripRender(); } return ok;
+  }
+  if (inspData && inspData.id) return true;
+  if (!inspHasWork()) return true;
+  const same = !!(nextKey && nextKey === _activeDraftId);   // reopening the same draft: save the latest first
+  const ok = await saveDraft(true);
+  if (ok && !same) showToast('Your inspection was kept in Saved > Drafts');
+  return ok;
 }
 let _bgSaving = false;
 function flushSnapshotIfActive() {
@@ -7378,6 +7403,8 @@ function restoreSessionSnapshot() {
 
     inspData = snap.inspData;
     items = snap.items;
+    vehicleRating = inspData.vehicleRating || null; driverRating = inspData.driverRating || null;   // v63
+    try { syncRatingButtons(); } catch (e) {}
     // Photos (item photos + photo bank) are hydrated asynchronously from the
     // IndexedDB full snapshot once the screen is back up — see below.
     photoBank = [];
@@ -7455,7 +7482,7 @@ async function hydratePhotosFromFullSnapshot() {
 async function goHome(){
   if (_editingKey && inspData && inspData.id === _editingKey) { await leaveEditing(false); return; }   // v59
   // v58: leaving an unfinished inspection keeps it as a draft instead of deleting it.
-  const inProgress = !(inspData && inspData.id) && items.length > 0 && items.some(x => x.status !== null);
+  const inProgress = !(inspData && inspData.id) && inspHasWork();   // v63: photos, notes and ratings count too
   if (inProgress) {
     if (!confirm('Leave this inspection?\n\nIt will be kept as a draft. Open it again from Saved > Drafts.')) return;
     if (!(await saveDraft(true))) return;          // never discard work if the draft could not be saved
@@ -7513,7 +7540,7 @@ async function leaveEditing(toReport) {
 async function goBack() {
   if (_editingKey && inspData && inspData.id === _editingKey) { await leaveEditing(true); return; }   // v59
   // v58: leaving an unfinished inspection keeps it as a draft (same as the logo).
-  const inProgress = !(inspData && inspData.id) && items.length > 0 && items.some(x => x.status !== null);
+  const inProgress = !(inspData && inspData.id) && inspHasWork();   // v63: photos, notes and ratings count too
   if (inProgress) {
     if (!confirm('Leave this inspection?\n\nIt will be kept as a draft. Open it again from Saved > Drafts.')) return;
     if (!(await saveDraft(true))) return;
