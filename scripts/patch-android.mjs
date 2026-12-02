@@ -7,12 +7,16 @@ let x = readFileSync(p, 'utf8');
 const perms = [
   '<uses-permission android:name="android.permission.INTERNET" />',
   '<uses-permission android:name="android.permission.CAMERA" />',
-  '<uses-feature android:name="android.hardware.camera" android:required="false" />'
+  '<uses-feature android:name="android.hardware.camera" android:required="false" />',
+  // v67 (C-3): Android 10 and older need these to save into Documents and Pictures.
+  '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />',
+  '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />'
 ];
 for (const line of perms) {
   const name = line.match(/android:name="([^"]+)"/)[1];
   if (!x.includes('"' + name + '"')) x = x.replace('</manifest>', '    ' + line + '\n</manifest>');
 }
+if (!x.includes('android:requestLegacyExternalStorage')) x = x.replace('<application', '<application\n        android:requestLegacyExternalStorage="true"');   // v67 (C-3): Android 10
 if (!x.includes('android:usesCleartextTraffic')) x = x.replace('<application', '<application\n        android:usesCleartextTraffic="false"');
 // v58 (C-7): reports, photos and the app-lock keys must not leave the phone through
 // Android cloud backup or phone-to-phone transfer.

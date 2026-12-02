@@ -61,7 +61,16 @@ jobs:
           (cd www && zip -q -r -X ../www.zip .)
           unzip -l www.zip | head -12
           if gh release view "web-v$V" >/dev/null 2>&1; then
-            gh release upload "web-v$V" www.zip --clobber
+            # v67 (C-9): phones that already have v$V never download it again, so changed
+            # files under the same version would reach the website but not the Android app.
+            rm -rf published && mkdir published
+            gh release download "web-v$V" --pattern www.zip --dir published
+            (cd published && unzip -q www.zip -d files)
+            if ! diff -rq published/files www >/dev/null; then
+              echo "::error::The app files changed but the version is still $V. Raise APP_VERSION in index.html and version.json."
+              exit 1
+            fi
+            echo "web-v$V already holds these files; nothing to publish."
           else
             gh release create "web-v$V" www.zip --title "Ayn Fleet app files v$V" \
               --notes "Files for the in-app update of the Android app to v$V." --latest=false
