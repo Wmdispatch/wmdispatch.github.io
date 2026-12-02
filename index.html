@@ -1842,7 +1842,7 @@
         <h4>Dashboard sync</h4>
         <div class="st-card">
           <div class="st-head"><div><div class="st-title">Dashboard and workshop</div>
-            <div class="st-sub">Finished reports go to your own server automatically</div></div>
+            <div class="st-sub">Finished reports go to your own server automatically. Drafts stay on the phone.</div></div>
             <span class="st-chip" id="srvChip">Off</span></div>
           <div class="st-status" id="srvStat"></div>
           <div id="srvConnectRow">
@@ -1850,7 +1850,8 @@
             <div class="st-actions"><button class="st-btn pri" onclick="srvConnect()">Connect</button></div>
           </div>
           <div id="srvOnRow" style="display:none;">
-            <div class="st-actions"><button class="st-btn" onclick="srvSync(true)">Send now</button>
+            <div class="st-actions"><button class="st-btn" id="srvPauseBtn" onclick="srvTogglePause()">Pause sending</button>
+              <button class="st-btn" onclick="srvSync(true)">Send now</button>
               <button class="st-btn" onclick="srvRestore()">Restore from server</button></div>
             <button class="st-link danger" onclick="srvDisconnect()">Disconnect this phone</button>
           </div>
@@ -2402,7 +2403,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '70';
+const APP_VERSION = '71';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -9334,7 +9335,7 @@ function srvDraftPayload(rec, withAll) {
 }
 
 function srvNoteChange(key) {
-  if (!srvConn() || typeof key !== 'string' || !(key.startsWith('insp:') || key.startsWith('draft:'))) return;   // v66: drafts too
+  if (!srvConn() || typeof key !== 'string' || !key.startsWith('insp:')) return;   // v71: finished reports only; drafts stay on the phone
   const q = srvJson(SRV_QUEUE, {}); q[key] = Date.now(); srvSave(SRV_QUEUE, q);   // v58: a stamp, so a change made during upload is not lost
   srvRender();
   clearTimeout(srv.timer); srv.timer = setTimeout(() => srvSync(false), 3000);
@@ -9357,10 +9358,11 @@ async function srvSync(fromTap) {
   if (!conn) return;
   if (srv.busy) { srv.again = true; return; }   // v58: run once more when the current pass ends
   if (!navigator.onLine) { srvRender(); return; }
+  if (srvPaused()) { srvRender(); if (fromTap) showToast('Sending is paused. Tap Resume sending first.'); return; }   // v71
   srv.busy = true; srv.again = false; srvRender();
   const st = srvJson(SRV_STATE, {}); let sent = 0;
-  // v69: drafts made before drafts were shared (v66) were never sent; send each one once.
-  try { if (!localStorage.getItem('aynDraftSeed')) { const q0 = srvJson(SRV_QUEUE, {}); (((await window.storage.list('draft:')) || {}).keys || []).forEach(k => { if (!q0[k]) q0[k] = 1; }); srvSave(SRV_QUEUE, q0); localStorage.setItem('aynDraftSeed', '1'); } } catch (e) {}
+  // v71: drafts are no longer sent (time and data); any left in the queue are dropped from it.
+  try { const q0 = srvJson(SRV_QUEUE, {}); let ch = false; Object.keys(q0).forEach(k => { if (!k.startsWith('insp:')) { delete q0[k]; ch = true; } }); if (ch) srvSave(SRV_QUEUE, q0); } catch (e) {}
   // v58: each report is sent on its own. One report the server refuses no longer
   // blocks the others; it is counted and shown in Settings. A lost connection
   // stops the pass (the next try comes by itself).
@@ -9376,7 +9378,13 @@ async function srvSync(fromTap) {
     // v67 (B-1): finished reports go first; a draft never holds them back.
     const qKeys = Object.keys(q).sort((a, b) => (a.startsWith('insp:') ? 0 : 1) - (b.startsWith('insp:') ? 0 : 1));
     let draftNetErr = null, wasOff = !!st.draftsOff;
+    let qi = 0;
     for (const key of qKeys) {
+      qi++;
+      // v71: stop at once on Pause or Disconnect, and skip anything taken out of the queue meanwhile.
+      if (srvPaused() || !srvConn()) break;
+      if (!(key in srvJson(SRV_QUEUE, {}))) continue;
+      srv.prog = qi + ' of ' + qKeys.length; srvRender();
       const stamp = q[key];
       try {
       const r = await window.storage.get(key);
@@ -9432,6 +9440,7 @@ async function srvSync(fromTap) {
     }
     srvSave('aynServerFails', fails);
     if (lastErr) throw lastErr;
+    srv.prog = '';
     if (draftNetErr) throw draftNetErr;   // retry later for the drafts left
     st.last = new Date().toISOString(); st.error = '';
     srv.fails = 0; clearTimeout(srv.retry); srv.retry = null;
@@ -9445,7 +9454,7 @@ async function srvSync(fromTap) {
     srv.retry = setTimeout(() => srvSync(false), Math.min(srv.retryMs * Math.pow(2, srv.fails - 1), 15 * 60000));
     if (fromTap) showToast('Could not send: ' + st.error);
   } finally {
-    srvSave(SRV_STATE, st); srv.busy = false; srvRender();
+    srvSave(SRV_STATE, st); srv.busy = false; srv.prog = ''; srvRender();
     if (srv.again) { srv.again = false; setTimeout(() => srvSync(false), 500); }
   }
 }
@@ -9465,15 +9474,14 @@ async function srvConnect() {
   if (inp) inp.value = '';
   // Send every finished report already on this phone, if wanted.
   // v69: ask first, so a second device (a desktop with old test reports) does not fill the dashboard.
-  const list = await window.storage.list('insp:'), dl = await window.storage.list('draft:').catch(() => ({ keys: [] }));
-  const nR = (list.keys || []).length, nD = (dl.keys || []).length;
+  const list = await window.storage.list('insp:'), dl = { keys: [] };   // v71: drafts are not sent
+  const nR = (list.keys || []).length, nD = 0;
   let send = true;
   if (nR || nD) send = confirm('Connected.\n\nThis device has ' + [nR ? nR + ' saved report' + (nR === 1 ? '' : 's') : '', nD ? nD + ' draft' + (nD === 1 ? '' : 's') : ''].filter(Boolean).join(' and ') +
     '. Send ' + (nR + nD === 1 ? 'it' : 'them') + ' to your dashboard and server too?\n\nOK sends them. Cancel keeps them on this device only.');
   const q = srvJson(SRV_QUEUE, {});
   if (send) { (list.keys || []).forEach(k => { q[k] = 1; }); (dl.keys || []).forEach(k => { q[k] = 1; }); }
   srvSave(SRV_QUEUE, q);
-  try { localStorage.setItem('aynDraftSeed', '1'); } catch (e) {}
   showToast(send && (nR || nD) ? 'Connected. Sending…' : 'Connected');
   srvRender(); srvSync(true);
 }
@@ -9652,6 +9660,15 @@ async function srvViewPhotos(btn) {
 function srvViewClose() { document.getElementById('srvView').hidden = true; _svGot = null; }
 if (typeof window !== 'undefined') window.addEventListener('load', () => setTimeout(() => srvStatusRefresh(false), 5000));
 
+// v71: sending can be paused and resumed; a pause stops the pass after the item being sent.
+function srvPaused() { try { return localStorage.getItem('aynSrvPaused') === '1'; } catch (e) { return false; } }
+function srvTogglePause() {
+  const p = !srvPaused();
+  try { if (p) localStorage.setItem('aynSrvPaused', '1'); else localStorage.removeItem('aynSrvPaused'); } catch (e) {}
+  if (p) { clearTimeout(srv.timer); clearTimeout(srv.retry); srv.retry = null; showToast(srv.busy ? 'Pausing after the report being sent now' : 'Sending paused'); }
+  else { showToast('Sending resumed'); srvSync(false); }
+  srvRender();
+}
 function srvDisconnect() {
   if (!confirm('Stop sending reports to the dashboard from this phone?\n\nReports already on the dashboard stay there.')) return;
   [SRV_QUEUE, SRV_STATE].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
@@ -9667,11 +9684,11 @@ function srvRender() {
     if (!conn) t = 'Paste the PHONE code from your server once.';
     else {
       t = '';
-      if (srv.busy) t += ' Sending…';
+      if (srvPaused()) t += ' Paused.' + (n ? ' ' + n + ' report' + (n === 1 ? '' : 's') + ' waiting.' : '') + ' Tap Resume sending to continue.';
+      else if (srv.busy) t += ' Sending' + (srv.prog ? ' ' + srv.prog : '…');
       else if (n) t += ' ' + n + ' waiting' + (navigator.onLine ? '.' : ', will send when online.');
       else if (st.last) t += ' Up to date, last sent ' + (typeof gdWhen === 'function' ? gdWhen(st.last) : st.last) + '.';
       if (st.error) t += ' Last try failed: ' + st.error;
-      if (st.draftsOff) t += ' To share drafts between phones, update the server code (version 6).';
       // v58: name reports the server keeps refusing, so they are not silently stuck.
       const stuck = Object.entries(srvJson('aynServerFails', {})).filter(([, c]) => c >= 3).length;
       if (stuck) t += ' ' + stuck + ' report' + (stuck > 1 ? 's' : '') + ' could not be accepted by the server after several tries; the others are sent normally.';
@@ -9680,6 +9697,7 @@ function srvRender() {
   }
   const show = (id, v) => { const e = document.getElementById(id); if (e) e.style.display = v ? '' : 'none'; };
   show('srvConnectRow', !conn); show('srvOnRow', !!conn);
+  const pb = document.getElementById('srvPauseBtn'); if (pb) pb.textContent = srvPaused() ? 'Resume sending' : 'Pause sending';
   const sc = document.getElementById('srvChip');
   if (sc) { sc.textContent = conn ? (st.error ? 'Error' : 'Connected') : 'Off'; sc.classList.toggle('on', !!conn && !st.error); sc.classList.toggle('err', !!conn && !!st.error); }
 }
