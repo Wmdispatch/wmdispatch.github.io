@@ -2415,7 +2415,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '75';
+const APP_VERSION = '76';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -4899,13 +4899,17 @@ function selectPrintTemplate(tpl) {
   });
 }
 
-// v75: photos in a PDF are printed at 1600 px on the long side (JPEG 0.82): sharp enough to
-// zoom in on a defect, and about a tenth of the camera size, so a report is a few MB
-// instead of 20 to 40 MB. The photos kept in the app are not changed.
-const PRINT_EDGE = 1600, PRINT_Q = 0.82, _printImgCache = new Map();
+// v76: each photo goes into the PDF at about 3 times the size it is printed (close to 300 dpi),
+// so it stays sharp on paper and when zoomed, but carries no more pixels than the page can show.
+// Android's print screen stores pictures without JPEG compression, so the PDF size follows the
+// number of pixels: in the Compact style (photos 22 mm wide) 1600 px per photo made 20 to 50 MB files.
+// The photos kept in the app are not changed.
+const PRINT_EDGE_BY_STYLE = { S1: 1100, S2: 420, S3: 460, S4: 720 }, PRINT_EDGE_COMBO = 420, PRINT_Q = 0.85, _printImgCache = new Map();
+let PRINT_EDGE = 1600;
 function shrinkForPrint(src) {
-  if (typeof src !== 'string' || !src.startsWith('data:image/') || src.length < 300000) return Promise.resolve(src);
-  if (_printImgCache.has(src)) return Promise.resolve(_printImgCache.get(src));
+  if (typeof src !== 'string' || !src.startsWith('data:image/') || src.length < 20000) return Promise.resolve(src);
+  const ck = PRINT_EDGE + '|' + src;
+  if (_printImgCache.has(ck)) return Promise.resolve(_printImgCache.get(ck));
   return new Promise(res => {
     const im = new Image();
     im.onload = () => {
@@ -4916,7 +4920,7 @@ function shrinkForPrint(src) {
         const out = cv.toDataURL('image/jpeg', PRINT_Q); cv.width = cv.height = 0;
         const v = out.length < src.length ? out : src;
         if (_printImgCache.size > 300) _printImgCache.clear();
-        _printImgCache.set(src, v); res(v);
+        _printImgCache.set(ck, v); res(v);
       } catch (e) { res(src); }
     };
     im.onerror = () => res(src);
@@ -4959,6 +4963,7 @@ function reportFileName() {
 let _printName = '';
 function printWithTemplate() {
   const name = reportFileName(), oldTitle = document.title;
+  PRINT_EDGE = PRINT_EDGE_BY_STYLE[selectedFormat] || 1100;   // v76
   printWhenReady(document.getElementById('screen-report'), () => {
     _printName = name; document.title = name;   // the browser uses the title as the PDF file name
     document.body.classList.remove('print-light','print-minimal','print-official','print-dark');
@@ -5908,6 +5913,7 @@ function buildComboReport(recs) {
 }
 
 function printComboReport() {
+  PRINT_EDGE = PRINT_EDGE_COMBO;   // v76
   printWhenReady(document.getElementById('comboOverlay'), () => document.body.classList.add('combo-print'), () => document.body.classList.remove('combo-print'));   // v75: smaller photos
 }
 
