@@ -544,6 +544,7 @@
   .open-pb-btn { background:var(--accent);border:none;border-radius:10px;padding:10px 16px;color:#fff;font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap;letter-spacing:0.5px; }
   .pb-badge { display:inline-block;background:var(--accent);color:#000;border-radius:20px;font-size:10px;font-weight:700;padding:1px 7px;margin-left:5px;vertical-align:middle; }
   #photoBankInput { display:none; }
+  .pb-used { font-size:10px; color:#7fd49a; margin-top:3px; line-height:1.3; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
   #photoBankGallery { display:none; }
 
   /* ── IN-APP CAMERA (WhatsApp-style) ──────────────────────────────────── */
@@ -1735,9 +1736,20 @@
         <div class="toggle-row-ui">
           <div class="toggle-info">
             <div class="toggle-label-text">Show issues only</div>
-            <div class="toggle-sub-text">Mark only the points with a problem. Reports show the issues and how many there are, with no totals. No issues gives &ldquo;Fit for use, All compliant&rdquo;. Turn off to show total and OK points, and &ldquo;Not fully inspected&rdquo; when points are left unmarked.</div>
+            <div class="toggle-sub-text">Mark only the points with a problem. Reports show the issues and how many there are, with no totals. Turn off to also show the total and OK points, and how many were left unmarked.</div>
           </div>
           <div class="toggle-ui" id="setIssuesOnlyUI" onclick="setIssuesOnly(!issuesOnly)" data-on="true"><div class="toggle-ui-knob"></div></div>
+        </div>
+      </div>
+
+      <div class="sheet-sec">
+        <h4>Photo Bank</h4>
+        <div class="toggle-row-ui">
+          <div class="toggle-info">
+            <div class="toggle-label-text">Keep assigned photos in Photo Bank</div>
+            <div class="toggle-sub-text">Off: a photo leaves Photo Bank once it is added to a point. On: it stays there too, marked with the point it was used for, so you can use it again.</div>
+          </div>
+          <div class="toggle-ui" id="setPbKeepUI" onclick="setPbKeep(!pbKeep)" data-on="false"><div class="toggle-ui-knob"></div></div>
         </div>
       </div>
 
@@ -2403,7 +2415,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '73';
+const APP_VERSION = '74';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -2472,7 +2484,7 @@ if (capOk('Printer')) {
     try {
       const c = document.documentElement.cloneNode(true);
       c.querySelectorAll('script').forEach(x => x.remove());
-      capCall('Printer', 'printHtml', { name: 'Ayn Fleet report', html: '<!doctype html>' + c.outerHTML })
+      capCall('Printer', 'printHtml', { name: _printName || 'Ayn Fleet report', html: '<!doctype html>' + c.outerHTML })
         .catch(e => { if (!/cancel/i.test(String(e && e.message))) showToast('Could not print. ' + plainErr(e)); });
     } catch (e) { showToast('Could not print'); }
   };
@@ -2970,13 +2982,16 @@ const VEHICLES = {
 // ─── COMMON SECTIONS ─────────────────────────────────────────────────────────
 const PLANT_IDS = ['skid_loader','excavator','jcb','wheel_loader','forklift'];
 
+// v74: driver / operator PPE, the same points on every vehicle
+const PPE_POINTS = ["Safety Shoes Worn (Steel Toe, Good Condition)", "Reflective Vest / Coverall Worn", "Safety Helmet Available", "Safety Glasses Available", "Work Gloves Available", "Face Mask / Dust Mask Available (Dusty Sites)"];
 const COMMON_ROAD = [
-  { section: "Lights & Exterior", items: ["Headlights (Low & High Beam)", "Tail Lights & Brake Lights", "Indicators / Turn Signals", "Hazard Lights", "Reverse Light & Reverse Alarm", "Reflectors & Side Markers", "Windshield (Cracks / Damage)", "Side Mirrors (Both Sides)", "Body Damage / Dents"] },
+  { section: "Lights & Exterior", items: ["Headlights (Low & High Beam)", "Tail Lights & Brake Lights", "Indicators / Turn Signals", "Hazard Lights", "Reverse Light & Reverse Alarm", "Reflectors & Side Markers", "Windshield (Cracks / Damage)", "Side Mirrors (Both Sides)", "Body Damage / Dents", "Mudguards / Mud Flaps (Fitted, Secure, Undamaged)"] },
   { section: "Tyres & Wheels", items: ["Front Tyre Condition & Pressure", "Rear Tyre Condition & Pressure", "Spare Tyre Available", "Wheel Nuts / Lug Tightness", "Tyre Tread Depth OK"] },
-  { section: "Engine & Fluids", items: ["Engine Oil Level", "Coolant Level", "Brake Fluid Level", "No Oil / Fluid Leaks", "No Diesel / Fuel Leakage from Tank or Lines"] },
+  { section: "Engine & Fluids", items: ["Engine Oil Level", "Coolant Level", "Brake Fluid Level", "No Oil / Fluid Leaks", "No Diesel / Fuel Leakage from Tank or Lines", "Battery Terminal Covers Fitted (No Exposed Terminals)"] },
   { section: "Brakes & Steering", items: ["Foot Brake Function", "Hand / Parking Brake", "Steering Play (Not Excessive)", "Air Brake System (if applicable)"] },
-  { section: "Cab Interior", items: ["Cabin Doors (Inside & Outside)", "Door Windows & Handles", "Seat Belt (Driver)", "Horn Working", "Wipers Working", "Dashboard Warning Lights (None Active)", "No Items Placed on Dashboard", "Gear Lever / Gear Selector Condition & Operation OK", "Documents: Istimara / Insurance", "Driver License Valid"] },
-  { section: "Safety Items", items: ["Fire Extinguisher Present & Valid (Fully Charged)", "Fire Extinguisher — Service 6 Months Sticker Placed & Within Timeline", "Fire Extinguisher — Monthly Inspection Tag Present & Current Month Inspected", "Reflective Triangles in Vehicle", "Safety Cones / Wheel Chocks", "First Aid Kit Present"] },
+  { section: "Cab Interior", items: ["Cabin Doors (Inside & Outside)", "Door Windows & Handles", "Seat Belt (Driver)", "Horn Working", "Wipers Working", "Dashboard Warning Lights (None Active)", "No Items Placed on Dashboard", "Gear Lever / Gear Selector Condition & Operation OK", "No Medicines in Cabin Without a Valid Prescription", "Documents: Istimara / Insurance", "Driver License Valid"] },
+  { section: "Safety Items", items: ["Fire Extinguisher Present & Valid (Fully Charged)", "Fire Extinguisher — Service 6 Months Sticker Placed & Within Timeline", "Fire Extinguisher — Monthly Inspection Tag Present & Current Month Inspected", "Reflective Triangles in Vehicle", "Safety Cones / Wheel Chocks", "First Aid Kit Present", "Safety Guards Properly Fixed (Not Tied with Rope or Wire)"] },
+  { section: "Driver PPE", items: PPE_POINTS },
   { section: "Safety Stickers & Signs", items: [
     "No Smoking Sign — Present on Driver Side (Outside Cabin)",
     "Emergency Contacts Sign — Visible & Legible",
@@ -2986,16 +3001,17 @@ const COMMON_ROAD = [
     "Side Marker / Clearance Lights — Functional (Long Vehicles, for Night Visibility)",
     "Reflective Tape / Strips on Body — Present & In Good Condition",
   ]},
-  { section: "Cleanliness", items: ["Cabin Interior Clean (No Litter or Debris)", "Windshield & Windows Clean (No Obstructions)", "Dashboard & Controls Free of Dust & Dirt", "No Food Items Left Inside Cabin", "Driver Seat Clean", "Cabin Floor Area — Clean, No Dust or Dirt", "Cabin Organised — Items Not Spread Around", "Exterior Body Clean (No Mud or Grime Buildup)", "Mirrors Clean & Clear Visibility", "No Waste or Rubbish in Load Area / Bed", "Fuel Cap Area Clean (No Spills)"] },
+  { section: "Cleanliness", items: ["Cabin Interior Clean (No Litter or Debris)", "Windshield & Windows Clean (No Obstructions)", "Dashboard & Controls Free of Dust & Dirt", "No Food Items Left Inside Cabin", "Driver Seat Clean", "Cabin Floor Area — Clean, No Dust or Dirt", "Cabin Organised — Items Not Spread Around", "Cabin Door Panels Inside Clean (No Dust or Dirt)", "Exterior Body Clean (No Mud or Grime Buildup)", "Mirrors Clean & Clear Visibility", "No Waste or Rubbish in Load Area / Bed", "Fuel Cap Area Clean (No Spills)"] },
 ];
 
 const COMMON_PLANT = [
-  { section: "Engine & Fluids", items: ["Engine Oil Level", "Coolant Level", "Hydraulic Oil Level", "Fuel Level (Adequate for Shift)", "No Oil / Hydraulic Fluid Leaks", "No Diesel / Fuel Leakage from Tank or Lines"] },
+  { section: "Engine & Fluids", items: ["Engine Oil Level", "Coolant Level", "Hydraulic Oil Level", "Fuel Level (Adequate for Shift)", "No Oil / Hydraulic Fluid Leaks", "No Diesel / Fuel Leakage from Tank or Lines", "Battery Terminal Covers Fitted (No Exposed Terminals)"] },
   { section: "Lights & Signals", items: ["Work Lights (Front & Rear)", "Hazard / Strobe Light Functioning", "Reverse Alarm / Backup Alarm Working", "Horn Functioning"] },
-  { section: "Cab & Operator Safety", items: ["ROPS / FOPS Structure (No Damage)", "Cabin Doors (Inside & Outside)", "Door Windows & Handles", "Seat Belt Functional", "Operator Seat (Secure & Adjusted)", "Controls Labelled & Functioning", "Dashboard Warning Lights (None Active)", "No Items Placed on Dashboard or Control Panel", "Gear Lever / Selector Condition & Operation OK", "Windows / Mirrors Clean & Undamaged"] },
+  { section: "Cab & Operator Safety", items: ["ROPS / FOPS Structure (No Damage)", "Cabin Doors (Inside & Outside)", "Door Windows & Handles", "Seat Belt Functional", "Operator Seat (Secure & Adjusted)", "Controls Labelled & Functioning", "Dashboard Warning Lights (None Active)", "No Items Placed on Dashboard or Control Panel", "No Medicines in Cabin Without a Valid Prescription", "Gear Lever / Selector Condition & Operation OK", "Windows / Mirrors Clean & Undamaged"] },
   { section: "Brakes & Travel", items: ["Service Brake Functional", "Parking Brake / Travel Lock Engaged", "Neutral / Deadman Control OK", "No Excessive Drive System Noise"] },
-  { section: "Safety & Compliance", items: ["Fire Extinguisher Present & Valid (Fully Charged)", "Safety Decals / Warning Labels Present", "Daily Log / Machine Hours Recorded", "Machine Registration / Certificate Valid", "Operator License / Competency Card Valid", "PPE Available (Helmet, Vest, Boots)"] },
-  { section: "Cleanliness", items: ["Operator Cab Interior Clean (No Litter)", "Cabin Floor Area — Clean, No Dust or Dirt", "Cabin Organised — Items Not Spread Around", "Windshield & Windows Clean", "Controls & Dashboard Free of Dust / Dirt", "Machine Exterior — No Excessive Mud or Debris", "No Oil or Grease on Steps / Handrails (Slip Hazard)", "No Waste Left in / Around Machine"] },
+  { section: "Safety & Compliance", items: ["Fire Extinguisher Present & Valid (Fully Charged)", "Safety Decals / Warning Labels Present", "Daily Log / Machine Hours Recorded", "Machine Registration / Certificate Valid", "Operator License / Competency Card Valid", "Safety Guards Properly Fixed (Not Tied with Rope or Wire)"] },
+  { section: "Operator PPE", items: PPE_POINTS },
+  { section: "Cleanliness", items: ["Operator Cab Interior Clean (No Litter)", "Cabin Floor Area — Clean, No Dust or Dirt", "Cabin Organised — Items Not Spread Around", "Cabin Door Panels Inside Clean (No Dust or Dirt)", "Windshield & Windows Clean", "Controls & Dashboard Free of Dust / Dirt", "Machine Exterior — No Excessive Mud or Debris", "No Oil or Grease on Steps / Handrails (Slip Hazard)", "No Waste Left in / Around Machine"] },
 ];
 
 // ─── STATE ───────────────────────────────────────────────────────────────────
@@ -3452,7 +3468,7 @@ function noteFit(i) { const t = document.getElementById('note-' + i); if (t) { t
 
 const NOTE_CATS = [
   // v67 (E-8): gas, body props and emergency stops are safety-critical, whatever other words they contain.
-  { k: 'hazard', re: /body prop|safety stay|\blpg\b|gas leak|gas cylinder|emergency shut-?off|emergency stop|pressure relief/i, critical: true,
+  { k: 'hazard', re: /body prop|safety stay|safety guards? properly fixed|tied with (a )?rope|exposed terminals?|battery terminal covers?|\blpg\b|gas leak|gas cylinder|emergency shut-?off|emergency stop|pressure relief/i, critical: true,
     chips: ['Leaking', 'Damaged', 'Not working', 'Missing', 'Not secured'],
     def: 'not compliant', act: 'Do not operate until repaired.' },
   // v65: PPE ("Driver PPEs" was missed by \bppe\b), cabin doors, and tidiness/floor points.
@@ -3921,6 +3937,8 @@ function searchItems(query) {
 // ─── PHOTO BANK ───────────────────────────────────────────────────────────────
 // photoBank = array of { src: dataUrl, assignedTo: itemIndex or null }
 let photoBank = [];
+let pbKeep = (() => { try { return localStorage.getItem('aynPbKeep') === '1'; } catch (e) { return false; } })();   // v74, off by default
+function setPbKeep(on) { pbKeep = !!on; try { if (pbKeep) localStorage.setItem('aynPbKeep', '1'); else localStorage.removeItem('aynPbKeep'); } catch (e) {} renderAppSettings(); }
 
 function openPhotoBank() {
   document.getElementById('photoBankModal').classList.add('open');
@@ -4071,7 +4089,7 @@ function renderPbGrid() {
         <button class="pb-assign-pick-btn${isAssigned ? ' is-assigned' : ''}" onclick="openPbPicker(${pi})">
           ${isAssigned ? '✓ ' + esc(shortName) : '➕ Assign to point'}
         </button>
-        ${isAssigned ? `<div style="font-size:9px;color:rgba(46,168,74,0.75);margin:3px 0 0;">${esc(items[pb.assignedTo]?.section || '')}</div>` : `<div style="font-size:10px;color:rgba(255,255,255,0.35);margin-top:3px;">Tap to choose a point</div>`}
+        ${isAssigned ? `<div style="font-size:9px;color:rgba(46,168,74,0.75);margin:3px 0 0;">${esc(items[pb.assignedTo]?.section || '')}</div>` : (pb.usedFor && pb.usedFor.length ? `<div class="pb-used">Used: ${esc(pb.usedFor.join(', '))}</div>` : `<div style="font-size:10px;color:rgba(255,255,255,0.35);margin-top:3px;">Tap to choose a point</div>`)}
         ${isAssigned ? `
           <div class="pb-result-label">Mark this point:</div>
           <div class="pb-result-row">
@@ -4577,8 +4595,10 @@ function applyPhotoBank() {
       applied++;
     }
   });
-  // Clear assigned ones from bank (keep unassigned for re-use)
-  photoBank = photoBank.filter(p => p.assignedTo === null);
+  // Clear assigned ones from bank (keep unassigned for re-use).
+  // v74: with "Keep assigned photos in Photo Bank" on, they stay, marked with the point they went to.
+  if (pbKeep) photoBank.forEach(p => { if (p.assignedTo !== null && items[p.assignedTo]) { p.usedFor = (p.usedFor || []).concat(items[p.assignedTo].name).slice(-5); p.assignedTo = null; p.status = null; } });
+  else photoBank = photoBank.filter(p => p.assignedTo === null);
   updatePbBadge();
   updateProgress();
   updateTabBadges();
@@ -4740,7 +4760,7 @@ async function checkUnitDraft(truckNo) {
 }
 function showDraftChoice(d, all, startNew) {
   const fails = (d.items || []).filter(x => x.status === 'fail').length;
-  const photos = (d.items || []).reduce((a, x) => a + ((x.photos && x.photos.length) || 0), 0) + ((d.photoBank && d.photoBank.length) || 0);
+  const photos = (d.items || []).reduce((a, x) => a + ((x.photos && x.photos.length) || 0), 0) + ((d.photoBank || []).filter(p => !(p.usedFor && p.usedFor.length)).length);
   const when = svDay(d.savedAt || d.createdAt);   // v67 (A-6): the day it was last saved
   const many = all.length > 1, older = !sameLocalDay(d.createdAt || d.savedAt);
   let el = document.getElementById('draftChoice');
@@ -4874,7 +4894,18 @@ function selectPrintTemplate(tpl) {
   });
 }
 
+// v74: the PDF is named after the vehicle: "4028 HSA - Compactor Truck - 02 Dec 2026".
+function reportFileName() {
+  const d = (typeof inspData !== 'undefined' && inspData) || {};
+  const day = (() => { const x = new Date(String(d.date || '').slice(0, 10) + 'T12:00:00'); return isNaN(x) ? '' : x.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); })();
+  const n = [d.truckNo, d.vehType, day].map(v => String(v || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(v => v && v !== '—').join(' - ');
+  return n || 'Ayn Fleet report';
+}
+let _printName = '';
 function printWithTemplate() {
+  _printName = reportFileName();
+  const oldTitle = document.title; document.title = _printName;   // the browser uses the title as the PDF file name
+  setTimeout(() => { document.title = oldTitle; _printName = ''; }, 3000);
   // Remove any existing template classes
   document.body.classList.remove('print-light','print-minimal','print-official','print-dark');
   document.body.classList.add('print-' + currentPrintTemplate);
@@ -5709,7 +5740,7 @@ async function renderDrawer() {
         const done = (dr.items || []).filter(x => x.status !== null).length, total = (dr.items || []).length;
         const pct = total ? Math.round(done * 100 / total) : 0;
         const dFails = (dr.items || []).filter(x => x.status === 'fail').length;   // v67 (D-9)
-        const dPhotos = (dr.items || []).reduce((a, x) => a + ((x.photos && x.photos.length) || 0), 0) + ((dr.photoBank && dr.photoBank.length) || 0);
+        const dPhotos = (dr.items || []).reduce((a, x) => a + ((x.photos && x.photos.length) || 0), 0) + ((dr.photoBank || []).filter(p => !(p.usedFor && p.usedFor.length)).length);
         const byExcRow = (d && typeof d.issuesOnly === 'boolean') ? d.issuesOnly : issuesOnly;
         const q = [d.truckNo, d.vehType, d.location].join(' ').toLowerCase().replace(/\s+/g, '');
         html += `<div class="sv-row" data-q="${esc(q)}">
@@ -5965,7 +5996,8 @@ function cleanRecord(rec) {
   if (rec.isDraft) out.isDraft = true;
   // v64: Photo Bank photos in drafts must be real images too.
   if (Array.isArray(rec.photoBank)) out.photoBank = rec.photoBank.slice(0, 500).filter(x => x && typeof x === 'object')
-    .map(x => ({ src: imgSrc(x.src), assignedTo: Number.isInteger(x.assignedTo) ? x.assignedTo : null, status: ['ok', 'fail'].includes(x.status) ? x.status : null }))
+    .map(x => ({ src: imgSrc(x.src), assignedTo: Number.isInteger(x.assignedTo) ? x.assignedTo : null, status: ['ok', 'fail'].includes(x.status) ? x.status : null,
+      ...(Array.isArray(x.usedFor) ? { usedFor: x.usedFor.slice(0, 5).map(v => String(v).slice(0, 200)) } : {}) }))
     .filter(x => x.src);
   return out;
 }
@@ -6190,6 +6222,7 @@ function renderAppSettings() {
   renderInstallDiag();
   const io = document.getElementById('setIssuesOnlyUI');
   if (io) io.setAttribute('data-on', issuesOnly ? 'true' : 'false');
+  const pk = document.getElementById('setPbKeepUI'); if (pk) pk.setAttribute('data-on', pbKeep ? 'true' : 'false');   // v74
   const an = document.getElementById('setAutoNotesUI');
   if (an) an.setAttribute('data-on', autoIssueNotes ? 'true' : 'false');
   document.querySelectorAll('#noteLinesSeg .seg-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.val, 10) === issueNoteLines));
@@ -9660,7 +9693,7 @@ async function srvView(kind, id) {
     const d = rec.inspData || {}, its = rec.items || [];
     document.getElementById('srvViewTitle').textContent = (d.truckNo || rec.truckNo || '') + (kind === 'draft' ? ' · Draft' : ' · ' + (rec.reportNum || d.reportNum || ''));
     const fails = its.filter(x => x.status === 'fail');
-    const bank = (rec.photoBank || []).filter(p => p && p.src && p.assignedTo == null);
+    const bank = (rec.photoBank || []).filter(p => p && p.src && p.assignedTo == null && !(p.usedFor && p.usedFor.length));
     const sigs = arr => (arr || []).map(p => typeof p === 'string' ? p : (p && p.src)).filter(x => typeof x === 'string' && x.startsWith('ayn-sig:'));
     let html = `<div class="sview-card"><div class="sx-n">${esc(d.vehType || rec.vehType || '')}</div>
       <div class="sx-s">${esc(d.inspectorName || '')}${d.driverName && d.driverName !== '—' ? ' · Driver ' + esc(d.driverName) : ''}${d.date ? ' · ' + esc(prevDay(d.date)) : ''}</div>
