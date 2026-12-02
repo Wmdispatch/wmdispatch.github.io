@@ -1842,7 +1842,7 @@
         <h4>Dashboard sync</h4>
         <div class="st-card">
           <div class="st-head"><div><div class="st-title">Dashboard and workshop</div>
-            <div class="st-sub">Finished reports go to your own server automatically. Drafts stay on the phone.</div></div>
+            <div class="st-sub">Finished reports go to your own server automatically. For a draft, only the vehicle and time are shared, so your other phone knows.</div></div>
             <span class="st-chip" id="srvChip">Off</span></div>
           <div class="st-status" id="srvStat"></div>
           <div id="srvConnectRow">
@@ -2403,7 +2403,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '71';
+const APP_VERSION = '72';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -4693,7 +4693,7 @@ async function checkUnitDraft(truckNo) {
   const od = typeof srvConn === 'function' && srvConn() ? otherPhoneDraft(truckNo) : null;
   if (od) {
     const t = new Date(od.savedAt), when = isNaN(t) ? '' : ' (saved ' + t.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')';
-    if (!confirm((od.inspector || 'Another inspector') + ' has a draft for this vehicle on another phone' + when + '.\n\nStart your own inspection anyway?')) return;
+    if (!confirm('This vehicle is being inspected on another phone' + when + '.\n\nStart an inspection here anyway?')) return;
   }
   const ds = await draftsForUnit(truckNo);
   const go = () => { _skipDraftCheck = true; startInspection(); };
@@ -9335,7 +9335,9 @@ function srvDraftPayload(rec, withAll) {
 }
 
 function srvNoteChange(key) {
-  if (!srvConn() || typeof key !== 'string' || !key.startsWith('insp:')) return;   // v71: finished reports only; drafts stay on the phone
+  if (!srvConn() || typeof key !== 'string' || !(key.startsWith('insp:') || key.startsWith('draft:'))) return;
+  // v72: for a draft only a small note goes (vehicle and time), at most once every 30 minutes.
+  if (key.startsWith('draft:')) { const dn = srvJson('aynDraftNote', {}); if (dn[key] && Date.now() - dn[key] < 30 * 60000) return; }
   const q = srvJson(SRV_QUEUE, {}); q[key] = Date.now(); srvSave(SRV_QUEUE, q);   // v58: a stamp, so a change made during upload is not lost
   srvRender();
   clearTimeout(srv.timer); srv.timer = setTimeout(() => srvSync(false), 3000);
@@ -9361,8 +9363,10 @@ async function srvSync(fromTap) {
   if (srvPaused()) { srvRender(); if (fromTap) showToast('Sending is paused. Tap Resume sending first.'); return; }   // v71
   srv.busy = true; srv.again = false; srvRender();
   const st = srvJson(SRV_STATE, {}); let sent = 0;
-  // v71: drafts are no longer sent (time and data); any left in the queue are dropped from it.
-  try { const q0 = srvJson(SRV_QUEUE, {}); let ch = false; Object.keys(q0).forEach(k => { if (!k.startsWith('insp:')) { delete q0[k]; ch = true; } }); if (ch) srvSave(SRV_QUEUE, q0); } catch (e) {}
+  // v72: drafts send only a small note (vehicle and time). Drafts saved in the last 7 days send theirs once.
+  try { if (!localStorage.getItem('aynDraftNoteSeed')) { const q0 = srvJson(SRV_QUEUE, {}); const wk = Date.now() - 7 * 86400000;
+    for (const k of (((await window.storage.list('draft:')) || {}).keys || [])) { try { const r = await window.storage.get(k); const d = r && r.value ? JSON.parse(r.value) : null; if (d && new Date(d.savedAt || d.createdAt).getTime() > wk) q0[k] = q0[k] || 1; } catch (e2) {} }
+    srvSave(SRV_QUEUE, q0); localStorage.setItem('aynDraftNoteSeed', '1'); } } catch (e) {}
   // v58: each report is sent on its own. One report the server refuses no longer
   // blocks the others; it is counted and shown in Settings. A lost connection
   // stops the pass (the next try comes by itself).
@@ -9390,14 +9394,11 @@ async function srvSync(fromTap) {
       const r = await window.storage.get(key);
       if (r && r.value) {
         const rec = JSON.parse(r.value);
-        if (rec.isDraft) {   // v66: drafts go to the server too, so other phones see them
+        if (rec.isDraft) {   // v72: only a note goes: which vehicle, and when. No points, no photos, no notes.
           try {
-            const pay = srvDraftPayload(rec, true);   // v67 (F-9): built once; photo data trimmed to what the server lacks
-            const sent0 = srvJson(SRV_SENT, {});
-            const first = Object.assign({}, pay, { photoList: pay.photoList.map(p => ({ sig: p.sig, data: sent0[p.sig] ? null : p.data })) });
-            let res = await srvCall(conn, { action: 'draft', draft: first });
-            if (res.need && res.need.length) res = await srvCall(conn, { action: 'draft', draft: pay });
-            const s2 = srvJson(SRV_SENT, {}); pay.photoList.forEach(p => { s2[p.sig] = 1; }); srvSave(SRV_SENT, s2);
+            const d0 = rec.inspData || {};
+            await srvCall(conn, { action: 'draft', draft: { draftId: rec.id, plate: d0.truckNo || '', device: SRV_DEVICE, createdAt: rec.createdAt || '', savedAt: rec.savedAt || '', photoList: [] } });
+            const dn = srvJson('aynDraftNote', {}); dn[key] = Date.now(); srvSave('aynDraftNote', dn);
             st.draftsOff = false;
             if (wasOff) {   // v67 (B-10): server updated: send every draft on the phone again
               wasOff = false;
@@ -9607,9 +9608,8 @@ async function renderSrvOnCard() {
   const n = x => Math.max(0, Math.floor(Number(x) || 0));   // v67 (F-1): counts are numbers, never markup
   drs.forEach(d => { d.issues = n(d.issues); d.photos = n(d.photos); }); reps.forEach(r => { r.issues = n(r.issues); });
   box.innerHTML = '<div class="sv2-h">From other phones</div>' +
-    drs.map(d => `<div class="sv2"><div><div class="sv2-t">Draft in progress${d.inspector ? ' · ' + esc(d.inspector) : ''}</div>
-      <div class="sv2-s">Saved ${esc(when(d.savedAt))} · ${d.issues} issue${d.issues === 1 ? '' : 's'} · ${d.photos} photo${d.photos === 1 ? '' : 's'}</div></div>
-      <button type="button" onclick="srvView('draft', ${esc(JSON.stringify(d.draftId))})">View</button></div>`).join('') +
+    drs.map(d => `<div class="sv2"><div><div class="sv2-t">Being inspected on another phone</div>
+      <div class="sv2-s">Draft started ${esc(when(d.createdAt || d.savedAt))}${d.savedAt && when(d.savedAt) !== when(d.createdAt || d.savedAt) ? ' · last saved ' + esc(when(d.savedAt)) : ''}</div></div></div>`).join('') +
     reps.map(r => `<div class="sv2"><div><div class="sv2-t">Inspected ${esc(prevDay(r.date))} · ${esc(r.reportNum || '')}</div>
       <div class="sv2-s">${r.inspector ? esc(r.inspector) + ' · ' : ''}${r.issues ? r.issues + ' issue' + (r.issues === 1 ? '' : 's') : 'no issues'}</div></div>
       ${r.hasFull ? `<button type="button" onclick="srvView('report', ${esc(JSON.stringify(r.reportId))})">View</button>` : ''}</div>`).join('');
