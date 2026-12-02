@@ -2403,7 +2403,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '72';
+const APP_VERSION = '73';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -3094,12 +3094,7 @@ function startInspection() {
   document.getElementById('vehInfoName').textContent = veh.name;
   document.getElementById('vehInfoSub').textContent = `${veh.type} · Unit: ${inspData.truckNo}`;
 
-  items = [];
-  const isPlant = PLANT_IDS.includes(vehId);
-  const common = isPlant ? COMMON_PLANT : COMMON_ROAD;
-  common.forEach(s => s.items.forEach(name => items.push({ name, section: s.section, status: null, note: '', photos: [], specific: false })));
-  { const have = new Set(items.map(x => x.name.trim().toLowerCase()));   // v67 (E-11)
-    veh.specific.forEach(s => s.items.forEach(name => { const k = name.trim().toLowerCase(); if (have.has(k)) return; have.add(k); items.push({ name, section: s.section, status: null, note: '', photos: [], specific: true }); })); }
+  items = checklistTemplate(vehId);
 
   buildChecklist();
   showScreen('screen-checklist');
@@ -3107,6 +3102,45 @@ function startInspection() {
   if (unmatchedVehicleType) {
     showToast(`⚠️ "${vehRaw}" wasn't recognized — showing the general heavy vehicle checklist`);
   }
+}
+
+// v73: the checklist for a vehicle type. A specific point that repeats a common one
+// ("Hydraulic Oil Level OK" next to "Hydraulic Oil Level") is left out.
+const SAME_CHECK = { 'engine / hydraulic oil level ok': 1, 'rops / fops cab guard (no damage or modification)': 1 };
+const pointKey = n => String(n || '').toLowerCase().replace(/\([^)]*\)/g, '').replace(/\bok\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+function checklistTemplate(vehId) {
+  const veh = VEHICLES[vehId] || VEHICLES[Object.keys(VEHICLES)[0]], out = [];
+  const common = PLANT_IDS.includes(vehId) ? COMMON_PLANT : COMMON_ROAD;
+  common.forEach(s => s.items.forEach(name => out.push({ name, section: s.section, status: null, note: '', photos: [], specific: false })));
+  const have = new Set(out.map(x => pointKey(x.name)));
+  (veh.specific || []).forEach(s => s.items.forEach(name => {
+    const k = pointKey(name);
+    if (have.has(k) || SAME_CHECK[name.trim().toLowerCase()]) return;
+    have.add(k); out.push({ name, section: s.section, status: null, note: '', photos: [], specific: true });
+  }));
+  return out;
+}
+// v73: a draft started before points were added (or renamed) gets them when it is opened.
+// New points are unmarked and go at the end of their own section; Photo Bank links follow.
+const RENAMED_POINTS = {
+  'cabin doors — inside & outside (no damage, dents or dirt; nothing kept in door space)': 'Cabin Doors (Inside & Outside)',
+  'door windows & handles — window up/down & handles working': 'Door Windows & Handles'
+};
+function addMissingPoints() {
+  if (!Array.isArray(items) || !inspData || !VEHICLES[inspData.vehId]) return 0;
+  items.forEach(it => { const nn = RENAMED_POINTS[String(it.name || '').trim().toLowerCase()]; if (nn) it.name = nn; });
+  const have = new Set(items.map(x => pointKey(x.name)));
+  let added = 0;
+  checklistTemplate(inspData.vehId).forEach(t => {
+    if (have.has(pointKey(t.name))) return;
+    have.add(pointKey(t.name));
+    let at = -1; for (let i = items.length - 1; i >= 0; i--) if (items[i].section === t.section) { at = i + 1; break; }
+    if (at < 0) at = items.length;
+    items.splice(at, 0, t);
+    photoBank.forEach(pb => { if (pb.assignedTo !== null && pb.assignedTo >= at) pb.assignedTo++; });
+    added++;
+  });
+  return added;
 }
 
 // ─── SECTION TABS + BUILD CHECKLIST ──────────────────────────────────────────
@@ -3838,8 +3872,10 @@ function updateProgress() {
 }
 
 // ─── SEARCH INSPECTION ITEMS ────────────────────────────────────────────────
+// v73: search ignores British/American spelling and punctuation ("organized" finds "Organised").
+const searchNorm = t => String(t || '').toLowerCase().replace(/tyre/g, 'tire').replace(/colour/g, 'color').replace(/centre/g, 'center').replace(/z/g, 's').replace(/[^a-z0-9]+/g, ' ').trim();
 function searchItems(query) {
-  const q = query.trim().toLowerCase();
+  const q = searchNorm(query);
   const info = document.getElementById('searchResultInfo');
   const tabsWrap = document.querySelector('.tabs-wrap');
 
@@ -3865,7 +3901,7 @@ function searchItems(query) {
     let panelMatch = 0;
     panel.querySelectorAll('.check-item').forEach(el => {
       const nameEl = el.querySelector('.item-name');
-      const text = (nameEl ? nameEl.textContent : el.textContent).toLowerCase();
+      const text = searchNorm(nameEl ? nameEl.textContent : el.textContent);
       if (text.includes(q)) {
         el.classList.remove('search-hidden');
         panelMatch++;
@@ -4801,6 +4837,7 @@ async function resumeDraft(draftId) {
     vehicleRating = inspData.vehicleRating || null; driverRating = inspData.driverRating || null; syncRatingButtons();   // v63
     // ── Restore photo bank (if it was saved) ──
     photoBank = (draft.photoBank || []).map(p => ({...p}));
+    const addedPts = addMissingPoints();   // v73
     _activeDraftId = draft.id || draftId;   // v32 F4: keep saving back to this record
     updatePbBadge();
     const veh = VEHICLES[inspData.vehId] || {name: inspData.vehType, icon:'🚛'};
@@ -4811,7 +4848,7 @@ async function resumeDraft(draftId) {
     restoreItemsToDom();   // v31 C-4: restores notes/photos on unstatused items too
     closeDrawer();
     showScreen('screen-checklist');
-    showToast('▶ Draft resumed — continue from where you left off');
+    showToast(addedPts ? '▶ Draft resumed. ' + addedPts + ' new checklist point' + (addedPts === 1 ? ' was' : 's were') + ' added.' : '▶ Draft resumed — continue from where you left off');
   } catch(e) { showToast('Could not resume draft'); console.error(e); }
 }
 
@@ -6671,12 +6708,8 @@ function clearUnit() {
 }
 
 function checklistPointCount(vehId) {
-  const veh = VEHICLES[vehId]; if (!veh) return 0;
-  const common = PLANT_IDS.includes(vehId) ? COMMON_PLANT : COMMON_ROAD;
-  let n = 0;
-  common.forEach(sec => { n += sec.items.length; });
-  veh.specific.forEach(sec => { n += sec.items.length; });
-  return n;
+  if (!VEHICLES[vehId]) return 0;
+  return checklistTemplate(vehId).length;   // v73: the same count the checklist really has
 }
 
 function cardVehId() {
