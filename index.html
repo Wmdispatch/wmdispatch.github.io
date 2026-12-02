@@ -2415,7 +2415,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '74';
+const APP_VERSION = '75';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -2484,6 +2484,11 @@ if (capOk('Printer')) {
     try {
       const c = document.documentElement.cloneNode(true);
       c.querySelectorAll('script').forEach(x => x.remove());
+      // v75: only what is printed goes to Android. The other screens, Photo Bank, camera and
+      // photo editor hold full-size copies of every photo; sending them too made the page
+      // so large that a report with many photos printed as a blank page.
+      c.querySelectorAll('.screen:not(.active), #photoBankModal, #inappCamOverlay, #pedModal, .ped-wrap, #savedDrawer, #settingsSheet').forEach(x => x.remove());
+      if (document.body.classList.contains('combo-print')) c.querySelectorAll('.screen').forEach(x => x.remove());
       capCall('Printer', 'printHtml', { name: _printName || 'Ayn Fleet report', html: '<!doctype html>' + c.outerHTML })
         .catch(e => { if (!/cancel/i.test(String(e && e.message))) showToast('Could not print. ' + plainErr(e)); });
     } catch (e) { showToast('Could not print'); }
@@ -4894,6 +4899,56 @@ function selectPrintTemplate(tpl) {
   });
 }
 
+// v75: photos in a PDF are printed at 1600 px on the long side (JPEG 0.82): sharp enough to
+// zoom in on a defect, and about a tenth of the camera size, so a report is a few MB
+// instead of 20 to 40 MB. The photos kept in the app are not changed.
+const PRINT_EDGE = 1600, PRINT_Q = 0.82, _printImgCache = new Map();
+function shrinkForPrint(src) {
+  if (typeof src !== 'string' || !src.startsWith('data:image/') || src.length < 300000) return Promise.resolve(src);
+  if (_printImgCache.has(src)) return Promise.resolve(_printImgCache.get(src));
+  return new Promise(res => {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const k = Math.min(1, PRINT_EDGE / Math.max(im.naturalWidth, im.naturalHeight));
+        const cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+        const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height);
+        const out = cv.toDataURL('image/jpeg', PRINT_Q); cv.width = cv.height = 0;
+        const v = out.length < src.length ? out : src;
+        if (_printImgCache.size > 300) _printImgCache.clear();
+        _printImgCache.set(src, v); res(v);
+      } catch (e) { res(src); }
+    };
+    im.onerror = () => res(src);
+    im.src = src;
+  });
+}
+// Swap the photos under root for their print copies; returns a function that puts the originals back.
+async function usePrintImages(root) {
+  const imgs = root ? [...root.querySelectorAll('img')].filter(i => (i.getAttribute('src') || '').startsWith('data:image/')) : [];
+  const orig = imgs.map(i => i.getAttribute('src'));
+  for (let i = 0; i < imgs.length; i += 4) {
+    const part = imgs.slice(i, i + 4);
+    const small = await Promise.all(part.map(x => shrinkForPrint(x.getAttribute('src'))));
+    part.forEach((x, j) => { if (small[j] !== x.getAttribute('src')) x.setAttribute('src', small[j]); });
+  }
+  await Promise.all(imgs.map(i => i.decode ? i.decode().catch(() => {}) : null));
+  let done = false;
+  return () => { if (done) return; done = true; imgs.forEach((x, j) => { if (document.body.contains(x)) x.setAttribute('src', orig[j]); }); };
+}
+function printWhenReady(root, before, after) {
+  const many = root ? root.querySelectorAll('img').length : 0;
+  if (many > 4) showToast('Preparing the PDF…');
+  usePrintImages(root).then(restore => {
+    before && before();
+    let fin = false;
+    const end = () => { if (fin) return; fin = true; window.removeEventListener('afterprint', end); restore(); after && after(); };
+    window.addEventListener('afterprint', end);
+    window.print();
+    setTimeout(end, IS_NATIVE ? 1500 : 60000);   // Android has copied the page by now; a browser fires afterprint
+  });
+}
+
 // v74: the PDF is named after the vehicle: "4028 HSA - Compactor Truck - 02 Dec 2026".
 function reportFileName() {
   const d = (typeof inspData !== 'undefined' && inspData) || {};
@@ -4903,18 +4958,16 @@ function reportFileName() {
 }
 let _printName = '';
 function printWithTemplate() {
-  _printName = reportFileName();
-  const oldTitle = document.title; document.title = _printName;   // the browser uses the title as the PDF file name
-  setTimeout(() => { document.title = oldTitle; _printName = ''; }, 3000);
-  // Remove any existing template classes
-  document.body.classList.remove('print-light','print-minimal','print-official','print-dark');
-  document.body.classList.add('print-' + currentPrintTemplate);
-  document.body.classList.toggle('print-doc', document.body.classList.contains('rdoc-on'));
-  window.print();
-  // Restore after print
-  setTimeout(() => {
+  const name = reportFileName(), oldTitle = document.title;
+  printWhenReady(document.getElementById('screen-report'), () => {
+    _printName = name; document.title = name;   // the browser uses the title as the PDF file name
+    document.body.classList.remove('print-light','print-minimal','print-official','print-dark');
+    document.body.classList.add('print-' + currentPrintTemplate);
+    document.body.classList.toggle('print-doc', document.body.classList.contains('rdoc-on'));
+  }, () => {
+    document.title = oldTitle; _printName = '';
     document.body.classList.remove('print-light','print-minimal','print-official','print-dark','print-doc');
-  }, 2000);
+  });
 }
 
 // ─── REPORT NUMBERING ─────────────────────────────────────────────────────────
@@ -5855,10 +5908,7 @@ function buildComboReport(recs) {
 }
 
 function printComboReport() {
-  document.body.classList.add('combo-print');
-  const cleanup = () => { document.body.classList.remove('combo-print'); window.removeEventListener('afterprint', cleanup); };
-  window.addEventListener('afterprint', cleanup);
-  setTimeout(() => { window.print(); setTimeout(cleanup, 1500); }, 60);
+  printWhenReady(document.getElementById('comboOverlay'), () => document.body.classList.add('combo-print'), () => document.body.classList.remove('combo-print'));   // v75: smaller photos
 }
 
 function closeComboReport() {
