@@ -282,6 +282,40 @@
   .dc-b { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; }
   .dc-b button { flex: 1; min-height: 46px; border-radius: 12px; font-weight: 800; font-size: 15px; border: 1px solid var(--border, #d9e2dd); background: #fff; color: var(--text, #13261d); }
   .dc-b .dc-go { background: var(--primary, #1d6b4f); border-color: var(--primary, #1d6b4f); color: #fff; }
+  .ped { position: fixed; inset: 0; z-index: 100000; background: #000; display: flex; flex-direction: column; color: #fff; }
+  .ped[hidden] { display: none; }
+  .ped-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; }
+  .ped-tb { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff; font-weight: 700; font-size: 15px; }
+  .ped-tb:disabled { opacity: .35; }
+  .ped-save { background: #2ea84a; border-color: #2ea84a; }
+  .ped-stage { flex: 1; position: relative; overflow: hidden; touch-action: none; }
+  .ped-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  .ped-hint { text-align: center; font-size: 13px; opacity: .75; padding: 6px 12px; min-height: 18px; }
+  .ped-crop { display: flex; justify-content: center; gap: 10px; padding: 4px 12px 8px; }
+  .ped-crop[hidden] { display: none; }
+  .ped-crop button { min-height: 42px; padding: 0 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff; font-weight: 700; }
+  .ped-crop .ped-on { background: #2ea84a; border-color: #2ea84a; }
+  .ped-tools { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px)); background: #111; }
+  .ped-tools button { min-height: 56px; border: none; border-radius: 12px; background: transparent; color: #fff; font-size: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .ped-tools button span { font-size: 11px; font-weight: 600; }
+  .ped-tools button.on { background: rgba(46,168,74,.35); }
+  .photo-thumb, .pb-photo-card img { cursor: zoom-in; }
+  .srv-box .sv2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border, #e3e9e6); }
+  .srv-box .sv2:first-of-type { border-top: none; }
+  .srv-box .sv2-t { font-size: 14px; font-weight: 700; } .srv-box .sv2-s { font-size: 12px; color: var(--muted, #5b6b63); margin-top: 2px; }
+  .srv-box .sv2 button { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--primary, #1d6b4f); background: #fff; color: var(--primary, #1d6b4f); font-weight: 700; flex: none; }
+  .srv-box .sv2-h { font-size: 12px; font-weight: 800; letter-spacing: .04em; color: var(--muted, #5b6b63); text-transform: uppercase; margin-bottom: 2px; }
+  .sview { position: fixed; inset: 0; z-index: 99990; background: var(--bg, #eef2f0); display: flex; flex-direction: column; }
+  .sview[hidden] { display: none; }
+  .sview-top { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: #fff; border-bottom: 1px solid var(--border, #d9e2dd); font-size: 17px; }
+  .sview-x { min-width: 44px; min-height: 44px; border: none; background: none; font-size: 22px; }
+  .sview-body { flex: 1; overflow: auto; padding: 14px 16px 30px; }
+  .sview-card { background: #fff; border: 1px solid var(--border, #d9e2dd); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .sview-card .sx-n { font-weight: 800; font-size: 15px; } .sview-card .sx-s { font-size: 12px; color: var(--muted, #5b6b63); }
+  .sview-card .sx-f { font-size: 14px; margin-top: 6px; white-space: pre-line; }
+  .sview-card .sx-p { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .sview-card .sx-p img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+  .sview-card button { margin-top: 8px; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border, #d9e2dd); background: #fff; font-weight: 700; color: var(--primary, #1d6b4f); }
   .edit-strip { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #FFF4E0; border: 1px solid #E8B65A; color: #6A4A00; font-size: 13px; line-height: 1.35; }
   .edit-strip[hidden] { display: none; }
   .print-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 13px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'Rajdhani', sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 8px; }
@@ -1277,7 +1311,7 @@
     .plate-band .pb-en { font-size:13px; font-weight:800; letter-spacing:1px; line-height:1; }
   }
   @media screen {
-    .prev-box { margin-top:10px; padding:12px 14px; }
+    .prev-box, .srv-box { margin-top:10px; padding:12px 14px; }
     .prev-box .pv-h { display:flex; align-items:center; gap:8px; font-size:14px; }
     .prev-box .pv-dot { width:9px; height:9px; border-radius:50%; background:#9aa8a1; flex-shrink:0; }
     .prev-box .pv-dot.bad { background:#B00020; } .prev-box .pv-dot.ok { background:#1D7A3E; }
@@ -1556,6 +1590,7 @@
   </div>
 
   <div class="nv-card prev-box" id="prevBox" style="display:none;"></div>
+  <div class="nv-card srv-box" id="srvVehBox" style="display:none;"></div>
 
   <div class="edit-banner" id="editBanner">
     <span>You edited this unit.</span>
@@ -1854,6 +1889,28 @@
 </div>
 
 <!-- CHECKLIST -->
+<div id="srvView" class="sview" role="dialog" aria-modal="true" aria-label="Inspection from the server" hidden>
+  <div class="sview-top"><b id="srvViewTitle">Inspection</b><button type="button" class="sview-x" onclick="srvViewClose()" aria-label="Close">✕</button></div>
+  <div class="sview-body" id="srvViewBody"></div>
+</div>
+<div id="photoEd" class="ped" role="dialog" aria-modal="true" aria-label="Photo editor" hidden>
+  <div class="ped-top">
+    <button type="button" class="ped-tb" onclick="pedClose()">Cancel</button>
+    <button type="button" class="ped-tb" id="pedUndo" onclick="pedUndo()">↶ Undo</button>
+    <button type="button" class="ped-tb ped-save" onclick="pedSave()">Save</button>
+  </div>
+  <div class="ped-stage" id="pedStage"><canvas id="pedCanvas"></canvas></div>
+  <div class="ped-hint" id="pedHint">Pinch to zoom, drag to move.</div>
+  <div class="ped-crop" id="pedCropBar" hidden><button type="button" onclick="pedSetTool('view')">Cancel crop</button><button type="button" class="ped-on" onclick="pedApplyCrop()">Apply crop</button></div>
+  <div class="ped-tools">
+    <button type="button" data-t="view" onclick="pedSetTool('view')">🔍<span>Zoom</span></button>
+    <button type="button" data-t="crop" onclick="pedSetTool('crop')">⛶<span>Crop</span></button>
+    <button type="button" onclick="pedRotate()">⟳<span>Rotate</span></button>
+    <button type="button" data-t="circle" onclick="pedSetTool('circle')">◯<span>Circle</span></button>
+    <button type="button" data-t="arrow" onclick="pedSetTool('arrow')">➚<span>Arrow</span></button>
+    <button type="button" data-t="line" onclick="pedSetTool('line')">╱<span>Line</span></button>
+  </div>
+</div>
 <div class="screen" id="screen-checklist" role="main">
   <div class="edit-strip" id="editStrip" hidden>Editing report <b id="editStripNum"></b>. Changes are saved into this report.</div>
   <div class="veh-info-bar">
@@ -2324,7 +2381,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '65';
+const APP_VERSION = '66';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -3667,6 +3724,7 @@ function renderPhotos(i) {
     // Build thumb
     const img = document.createElement('img');
     img.src = src; img.className = 'photo-thumb'; img.alt = `Inspection photo ${pi + 1} for ${items[i].name}`;
+    img.addEventListener('click', () => openPhotoEditor({ kind: 'point', i, pi }));   // v66: view, crop, rotate, mark
     // Delete button — safe integer params in onclick, no base64
     const delBtn = document.createElement('button');
     delBtn.className = 'del-photo'; delBtn.textContent = '×'; delBtn.setAttribute('aria-label', 'Delete this photo');
@@ -3914,7 +3972,7 @@ function renderPbGrid() {
     const card = document.createElement('div');
     card.className = 'pb-photo-card' + (isAssigned ? ' assigned' : '');
     card.innerHTML = `
-      <img src="${imgSrc(pb.src)}" alt="Bank photo ${pi + 1}" onerror="this.style.display='none'">
+      <img src="${imgSrc(pb.src)}" alt="Bank photo ${pi + 1}" onerror="this.style.display='none'" onclick="openPhotoEditor({kind:'bank',pi:${pi}})">
       <button class="pb-del-btn" aria-label="Delete this photo" onclick="pbDelete(${pi})">×</button>
       <div class="pb-photo-actions">
         <button class="pb-assign-pick-btn${isAssigned ? ' is-assigned' : ''}" onclick="openPbPicker(${pi})">
@@ -4174,6 +4232,163 @@ function pbClearAssign(pi) {
   updatePbBadge();
   renderPbGrid();
 }
+
+// ════════════════════════════════════════════════════════════════════════
+// v66: PHOTO EDITOR. Tap a photo: zoom to view, crop, rotate, and mark the
+// defect with a red circle, arrow or line. Save replaces the photo.
+// ════════════════════════════════════════════════════════════════════════
+const PED = { target: null, base: null, marks: [], hist: [], tool: 'view', z: 1, tx: 0, ty: 0, draft: null, crop: null, ptrs: new Map(), pinch: null, pan: null };
+const PED_RED = '#ff2a2a';
+function pedSrc(t) { return t.kind === 'bank' ? (photoBank[t.pi] && photoBank[t.pi].src) : (items[t.i] && items[t.i].photos[t.pi]); }
+function openPhotoEditor(t) {
+  const src = pedSrc(t); if (!src) return;
+  const im = new Image();
+  im.onload = () => {
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    c.getContext('2d').drawImage(im, 0, 0);
+    Object.assign(PED, { target: t, base: c, marks: [], hist: [], z: 1, tx: 0, ty: 0, draft: null, crop: null });
+    document.getElementById('photoEd').hidden = false;
+    pedSetTool('view');
+    requestAnimationFrame(pedDraw);
+  };
+  im.onerror = () => showToast('Could not open this photo');
+  im.src = imgSrc(src);
+}
+function pedClose() {
+  if ((PED.marks.length || PED.hist.length) && !confirm('Close without saving the changes to this photo?')) return;
+  document.getElementById('photoEd').hidden = true; PED.base = null;
+}
+function pedSetTool(t) {
+  PED.tool = t; PED.crop = null; PED.draft = null;
+  document.querySelectorAll('.ped-tools button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.getElementById('pedCropBar').hidden = t !== 'crop';
+  document.getElementById('pedHint').textContent = t === 'view' ? 'Pinch to zoom, drag to move.' : t === 'crop' ? 'Drag over the part to keep, then tap Apply crop.' : 'Drag on the photo to draw. Pinch with two fingers to zoom.';
+  pedDraw();
+}
+function pedFit() {
+  const st = document.getElementById('pedStage'), r = st.getBoundingClientRect();
+  const s = Math.min(r.width / PED.base.width, r.height / PED.base.height);
+  return { r, s, ox: (r.width - PED.base.width * s) / 2, oy: (r.height - PED.base.height * s) / 2 };
+}
+function pedLineW() { return Math.max(4, Math.round(Math.max(PED.base.width, PED.base.height) / 160)); }
+function pedShape(g, m) {
+  g.strokeStyle = PED_RED; g.lineWidth = m.w; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath();
+  if (m.t === 'circle') { g.ellipse((m.x0 + m.x1) / 2, (m.y0 + m.y1) / 2, Math.max(1, Math.abs(m.x1 - m.x0) / 2), Math.max(1, Math.abs(m.y1 - m.y0) / 2), 0, 0, Math.PI * 2); }
+  else {
+    g.moveTo(m.x0, m.y0); g.lineTo(m.x1, m.y1);
+    if (m.t === 'arrow') { const a = Math.atan2(m.y1 - m.y0, m.x1 - m.x0), h = m.w * 4.5;
+      g.moveTo(m.x1, m.y1); g.lineTo(m.x1 - h * Math.cos(a - 0.45), m.y1 - h * Math.sin(a - 0.45));
+      g.moveTo(m.x1, m.y1); g.lineTo(m.x1 - h * Math.cos(a + 0.45), m.y1 - h * Math.sin(a + 0.45)); }
+  }
+  g.stroke();
+}
+function pedDraw() {
+  if (!PED.base) return;
+  const cv = document.getElementById('pedCanvas'), f = pedFit(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(f.r.width * dpr); cv.height = Math.round(f.r.height * dpr);
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, f.r.width, f.r.height);
+  g.translate(PED.tx + f.ox * PED.z, PED.ty + f.oy * PED.z); g.scale(f.s * PED.z, f.s * PED.z);
+  g.drawImage(PED.base, 0, 0);
+  PED.marks.concat(PED.draft ? [PED.draft] : []).forEach(m => pedShape(g, m));
+  if (PED.crop) {
+    const c = PED.crop, x = Math.min(c.x0, c.x1), y = Math.min(c.y0, c.y1), w = Math.abs(c.x1 - c.x0), h = Math.abs(c.y1 - c.y0);
+    g.fillStyle = 'rgba(0,0,0,.55)';
+    g.fillRect(0, 0, PED.base.width, y); g.fillRect(0, y + h, PED.base.width, PED.base.height - y - h);
+    g.fillRect(0, y, x, h); g.fillRect(x + w, y, PED.base.width - x - w, h);
+    g.strokeStyle = '#fff'; g.lineWidth = 2 / (f.s * PED.z); g.setLineDash([8 / (f.s * PED.z), 6 / (f.s * PED.z)]); g.strokeRect(x, y, w, h); g.setLineDash([]);
+  }
+  document.getElementById('pedUndo').disabled = !(PED.marks.length || PED.hist.length);
+}
+function pedFlatten() {   // burn the marks into the photo before a crop or rotate
+  if (!PED.marks.length) return;
+  const g = PED.base.getContext('2d'); PED.marks.forEach(m => pedShape(g, m)); PED.marks = [];
+}
+function pedPushHist() { PED.hist.push({ base: PED.base, marks: PED.marks.slice() }); if (PED.hist.length > 8) PED.hist.shift(); }
+function pedUndo() {
+  if (PED.marks.length) PED.marks.pop();
+  else if (PED.hist.length) { const h = PED.hist.pop(); PED.base = h.base; PED.marks = h.marks; PED.z = 1; PED.tx = PED.ty = 0; }
+  pedDraw();
+}
+function pedRotate() {
+  pedPushHist(); const old = PED.base; const tmp = document.createElement('canvas'); tmp.width = old.width; tmp.height = old.height;
+  tmp.getContext('2d').drawImage(old, 0, 0); PED.base = tmp; pedFlatten();
+  const c = document.createElement('canvas'); c.width = tmp.height; c.height = tmp.width;
+  const g = c.getContext('2d'); g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(tmp, 0, 0);
+  PED.base = c; PED.z = 1; PED.tx = PED.ty = 0; PED.crop = null; pedDraw();
+}
+function pedApplyCrop() {
+  const c = PED.crop; if (!c) { showToast('Drag over the part to keep first'); return; }
+  const x = Math.max(0, Math.round(Math.min(c.x0, c.x1))), y = Math.max(0, Math.round(Math.min(c.y0, c.y1)));
+  const w = Math.min(PED.base.width - x, Math.round(Math.abs(c.x1 - c.x0))), h = Math.min(PED.base.height - y, Math.round(Math.abs(c.y1 - c.y0)));
+  if (w < 20 || h < 20) { showToast('That area is too small'); return; }
+  pedPushHist(); const old = PED.base; const tmp = document.createElement('canvas'); tmp.width = old.width; tmp.height = old.height;
+  tmp.getContext('2d').drawImage(old, 0, 0); PED.base = tmp; pedFlatten();
+  const n = document.createElement('canvas'); n.width = w; n.height = h; n.getContext('2d').drawImage(tmp, x, y, w, h, 0, 0, w, h);
+  PED.base = n; PED.z = 1; PED.tx = PED.ty = 0; pedSetTool('view');
+}
+function pedSave() {
+  if (!PED.base) return;
+  const out = document.createElement('canvas'); out.width = PED.base.width; out.height = PED.base.height;
+  const g = out.getContext('2d'); g.drawImage(PED.base, 0, 0); PED.marks.forEach(m => pedShape(g, m));
+  const url = out.toDataURL('image/jpeg', 0.92), t = PED.target;
+  if (t.kind === 'bank') { if (photoBank[t.pi]) { photoBank[t.pi].src = url; renderPbGrid(); } }
+  else if (items[t.i]) { items[t.i].photos[t.pi] = url; renderPhotos(t.i); }
+  document.getElementById('photoEd').hidden = true; PED.base = null;
+  try { saveSessionSnapshot(); } catch (e) {}
+  showToast('Photo saved');
+}
+(function pedPointer() {
+  const st = () => document.getElementById('pedStage');
+  const local = e => { const r = st().getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const toImg = p => { const f = pedFit(), k = f.s * PED.z; return { x: (p.x - PED.tx - f.ox * PED.z) / k, y: (p.y - PED.ty - f.oy * PED.z) / k }; };
+  document.addEventListener('pointerdown', e => {
+    if (!PED.base || e.target.id !== 'pedCanvas') return;
+    e.preventDefault(); try { e.target.setPointerCapture(e.pointerId); } catch (err) {}
+    PED.ptrs.set(e.pointerId, local(e));
+    if (PED.ptrs.size === 2) {   // two fingers always zoom
+      PED.draft = null; if (PED.tool === 'crop') PED.crop = null;
+      const [a, b] = [...PED.ptrs.values()];
+      PED.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: PED.z, tx: PED.tx, ty: PED.ty, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+      return;
+    }
+    const p = local(e), q = toImg(p);
+    if (PED.tool === 'view') PED.pan = { x: p.x, y: p.y, tx: PED.tx, ty: PED.ty };
+    else if (PED.tool === 'crop') PED.crop = { x0: q.x, y0: q.y, x1: q.x, y1: q.y };
+    else PED.draft = { t: PED.tool, x0: q.x, y0: q.y, x1: q.x, y1: q.y, w: pedLineW() };
+    pedDraw();
+  });
+  document.addEventListener('pointermove', e => {
+    if (!PED.base || !PED.ptrs.has(e.pointerId)) return;
+    PED.ptrs.set(e.pointerId, local(e));
+    if (PED.pinch && PED.ptrs.size >= 2) {
+      const [a, b] = [...PED.ptrs.values()], P = PED.pinch;
+      const z = Math.min(8, Math.max(1, P.z * Math.hypot(a.x - b.x, a.y - b.y) / P.d));
+      const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      PED.tx = cx - (P.cx - P.tx) * (z / P.z); PED.ty = cy - (P.cy - P.ty) * (z / P.z); PED.z = z;
+      if (z === 1) { PED.tx = PED.ty = 0; }
+      pedDraw(); return;
+    }
+    const p = local(e);
+    if (PED.pan) { if (PED.z > 1) { PED.tx = PED.pan.tx + p.x - PED.pan.x; PED.ty = PED.pan.ty + p.y - PED.pan.y; pedDraw(); } return; }
+    const q = toImg(p);
+    if (PED.crop && PED.tool === 'crop') { PED.crop.x1 = Math.max(0, Math.min(PED.base.width, q.x)); PED.crop.y1 = Math.max(0, Math.min(PED.base.height, q.y)); pedDraw(); }
+    else if (PED.draft) { PED.draft.x1 = q.x; PED.draft.y1 = q.y; pedDraw(); }
+  });
+  const up = e => {
+    if (!PED.ptrs.has(e.pointerId)) return;
+    PED.ptrs.delete(e.pointerId);
+    if (PED.ptrs.size < 2) PED.pinch = null;
+    if (PED.ptrs.size === 0) {
+      PED.pan = null;
+      if (PED.draft) { const d = PED.draft; if (Math.hypot(d.x1 - d.x0, d.y1 - d.y0) > pedLineW() * 2) PED.marks.push(d); PED.draft = null; }
+      pedDraw();
+    }
+  };
+  document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  window.addEventListener('resize', () => { if (PED.base) pedDraw(); });
+})();
 
 // v65: the same photo on a second point: a copy is added next to it and the point list opens.
 function pbAlsoAssign(pi) {
@@ -8999,8 +9214,30 @@ function srvPayload(rec, withAll) {
   };
 }
 
+// v66: each phone has its own id, so the server knows which phone holds a draft.
+const SRV_DEVICE = (() => { try { let d = localStorage.getItem('aynDeviceId'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('aynDeviceId', d); } return d; } catch (e) { return 'phone'; } })();
+function srvDraftPayload(rec, withAll) {
+  const d = rec.inspData || {}, sent = srvJson(SRV_SENT, {}), photoList = [];
+  const strip = v => {
+    if (typeof v === 'string' && /^data:image\//.test(v) && v.length > 200) {
+      const sig = srvSig(v);
+      if (!photoList.some(e => e.sig === sig)) photoList.push({ sig, data: (withAll || !sent[sig]) ? v : null });
+      return 'ayn-sig:' + sig;
+    }
+    if (Array.isArray(v)) return v.map(strip);
+    if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach(k => { o[k] = strip(v[k]); }); return o; }
+    return v;
+  };
+  const copy = JSON.parse(JSON.stringify(rec)); if (copy.inspData) delete copy.inspData.signature;
+  const full = JSON.stringify(strip(copy));
+  const its = rec.items || [];
+  return { draftId: rec.id, plate: d.truckNo || '', vehType: d.vehType || '', inspector: d.inspectorName || '', device: SRV_DEVICE,
+    issues: its.filter(x => x.status === 'fail').length, photos: photoList.length,
+    createdAt: rec.createdAt || '', savedAt: rec.savedAt || '', full, photoList };
+}
+
 function srvNoteChange(key) {
-  if (!srvConn() || typeof key !== 'string' || !key.startsWith('insp:')) return;
+  if (!srvConn() || typeof key !== 'string' || !(key.startsWith('insp:') || key.startsWith('draft:'))) return;   // v66: drafts too
   const q = srvJson(SRV_QUEUE, {}); q[key] = Date.now(); srvSave(SRV_QUEUE, q);   // v58: a stamp, so a change made during upload is not lost
   srvRender();
   clearTimeout(srv.timer); srv.timer = setTimeout(() => srvSync(false), 3000);
@@ -9008,8 +9245,13 @@ function srvNoteChange(key) {
 
 (function srvHookStorage() {
   if (!window.storage || window.storage.__srv) return;
-  const s = window.storage, set = s.set.bind(s);
+  const s = window.storage, set = s.set.bind(s), del = s.delete.bind(s);
   s.set = async (k, v) => { const r = await set(k, v); if (!srv.restoring && !(typeof gd !== 'undefined' && gd.restoring)) srvNoteChange(k); return r; };
+  // v66: a draft finished into a report, or deleted, is removed from the server too.
+  s.delete = async k => { const r = await del(k);
+    if (srvConn() && String(k).startsWith('draft:')) { const dd = srvJson('aynServerDraftDrops', {}); dd[k] = 1; srvSave('aynServerDraftDrops', dd);
+      const q = srvJson(SRV_QUEUE, {}); delete q[k]; srvSave(SRV_QUEUE, q); clearTimeout(srv.timer); srv.timer = setTimeout(() => srvSync(false), 3000); }
+    return r; };
   s.__srv = true;
 })();
 
@@ -9031,6 +9273,12 @@ async function srvSync(fromTap) {
       try { await srvCall(conn, { action: 'withdraw', reportId: key }); const d2 = srvJson('aynServerDeletes', {}); delete d2[key]; srvSave('aynServerDeletes', d2); }
       catch (e) { if (e && e.net) throw e; if (/Not allowed/i.test(String(e && e.message))) break; /* server not updated yet: keep for later */ }
     }
+    // v66: drafts that became reports or were deleted.
+    const ddq = srvJson('aynServerDraftDrops', {});
+    for (const key of Object.keys(ddq)) {
+      try { await srvCall(conn, { action: 'dropDraft', draftId: key }); const d2 = srvJson('aynServerDraftDrops', {}); delete d2[key]; srvSave('aynServerDraftDrops', d2); }
+      catch (e) { if (e && e.net) throw e; if (/Not allowed/i.test(String(e && e.message))) { st.draftsOff = true; break; } }
+    }
     const q = srvJson(SRV_QUEUE, {});
     for (const key of Object.keys(q)) {
       const stamp = q[key];
@@ -9038,7 +9286,14 @@ async function srvSync(fromTap) {
       const r = await window.storage.get(key);
       if (r && r.value) {
         const rec = JSON.parse(r.value);
-        if (!rec.isDraft) {
+        if (rec.isDraft) {   // v66: drafts go to the server too, so other phones see them
+          try {
+            let res = await srvCall(conn, { action: 'draft', draft: srvDraftPayload(rec, false) });
+            if (res.need && res.need.length) res = await srvCall(conn, { action: 'draft', draft: srvDraftPayload(rec, true) });
+            const s2 = srvJson(SRV_SENT, {}); srvDraftPayload(rec, false).photoList.forEach(p => { s2[p.sig] = 1; }); srvSave(SRV_SENT, s2);
+            st.draftsOff = false;
+          } catch (e) { if (e && e.net) throw e; if (/Not allowed/i.test(String(e && e.message))) st.draftsOff = true; else throw e; }
+        } else {
           let res = await srvCall(conn, { action: 'submit', report: srvPayload(rec, false) });
           if (res.need && res.need.length) res = await srvCall(conn, { action: 'submit', report: srvPayload(rec, true) });
           const s2 = srvJson(SRV_SENT, {});
@@ -9061,6 +9316,7 @@ async function srvSync(fromTap) {
     if (lastErr) throw lastErr;
     st.last = new Date().toISOString(); st.error = '';
     srv.fails = 0; clearTimeout(srv.retry); srv.retry = null;
+    srvStatusRefresh(true);   // v66
     if (fromTap) showToast(sent ? 'Sent ' + sent + ' report' + (sent > 1 ? 's' : '') + ' to your dashboard' : 'Dashboard is up to date');
   } catch (e) {
     srvSave('aynServerFails', fails);
@@ -9089,7 +9345,9 @@ async function srvConnect() {
   if (inp) inp.value = '';
   // Send every finished report already on this phone.
   const list = await window.storage.list('insp:');
-  const q = srvJson(SRV_QUEUE, {}); (list.keys || []).forEach(k => { q[k] = 1; }); srvSave(SRV_QUEUE, q);
+  const q = srvJson(SRV_QUEUE, {}); (list.keys || []).forEach(k => { q[k] = 1; });
+  try { ((await window.storage.list('draft:')).keys || []).forEach(k => { q[k] = 1; }); } catch (e) {}   // v66
+  srvSave(SRV_QUEUE, q);
   showToast('Connected. Sending your reports…');
   srvRender(); srvSync(true);
 }
@@ -9138,6 +9396,85 @@ async function srvRestore() {
                                (missing ? '. ' + missing + ' photo' + (missing === 1 ? ' was' : 's were') + ' moved to the company computer' : ''));
 }
 
+// ════════════════════════════════════════════════════════════════════════
+// v66: WHICH VEHICLES ARE DONE (all phones). The server lists finished reports
+// and drafts; the vehicle card shows the ones made on another phone, and
+// View opens their points, with photos loaded only when asked.
+// ════════════════════════════════════════════════════════════════════════
+const SRV_STATUS = 'aynSrvStatus';
+let _srvStatBusy = false;
+async function srvStatusRefresh(force) {
+  const conn = srvConn(); if (!conn || !navigator.onLine || _srvStatBusy) return;
+  const cur = srvJson(SRV_STATUS, {});
+  if (!force && cur.got && Date.now() - cur.got < 60000) return;
+  _srvStatBusy = true;
+  try {
+    const j = await srvCall(conn, { action: 'status' });
+    srvSave(SRV_STATUS, { got: Date.now(), reports: j.reports || [], drafts: j.drafts || [] });
+    renderSrvOnCard();
+  } catch (e) { /* old server or offline: nothing to show */ }
+  finally { _srvStatBusy = false; }
+}
+async function renderSrvOnCard() {
+  const box = document.getElementById('srvVehBox'); if (!box) return;
+  const plate = (document.getElementById('truckNo') || {}).value || '';
+  if (!srvConn() || !prevPlate(plate)) { box.style.display = 'none'; return; }
+  const st = srvJson(SRV_STATUS, {}), want = prevPlate(plate);
+  let mine = new Set();
+  try { mine = new Set(((await window.storage.list('insp:')) || {}).keys || []); } catch (e) {}
+  const reps = (st.reports || []).filter(r => prevPlate(r.plate) === want && !mine.has(r.reportId)).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 3);
+  const drs = (st.drafts || []).filter(d => prevPlate(d.plate) === want && d.device !== SRV_DEVICE);
+  if (!reps.length && !drs.length) { box.style.display = 'none'; return; }
+  const when = x => { const d = new Date(x); return isNaN(d) ? '' : d.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+  box.innerHTML = '<div class="sv2-h">From other phones</div>' +
+    drs.map(d => `<div class="sv2"><div><div class="sv2-t">Draft in progress${d.inspector ? ' · ' + esc(d.inspector) : ''}</div>
+      <div class="sv2-s">Saved ${esc(when(d.savedAt))} · ${d.issues} issue${d.issues === 1 ? '' : 's'} · ${d.photos} photo${d.photos === 1 ? '' : 's'}</div></div>
+      <button type="button" onclick="srvView('draft', ${esc(JSON.stringify(d.draftId))})">View</button></div>`).join('') +
+    reps.map(r => `<div class="sv2"><div><div class="sv2-t">Inspected ${esc(prevDay(r.date))} · ${esc(r.reportNum || '')}</div>
+      <div class="sv2-s">${r.inspector ? esc(r.inspector) + ' · ' : ''}${r.issues ? r.issues + ' issue' + (r.issues === 1 ? '' : 's') : 'no issues'}${r.result ? ' · ' + esc(r.result) : ''}</div></div>
+      ${r.hasFull ? `<button type="button" onclick="srvView('report', ${esc(JSON.stringify(r.reportId))})">View</button>` : ''}</div>`).join('');
+  box.style.display = 'block';
+  srvStatusRefresh(false);
+}
+let _svGot = null;
+async function srvView(kind, id) {
+  const conn = srvConn(); if (!conn) return;
+  if (!navigator.onLine) { showToast('Viewing needs internet'); return; }
+  const ov = document.getElementById('srvView'), body = document.getElementById('srvViewBody');
+  ov.hidden = false; body.innerHTML = '<div class="sview-card">Loading…</div>';
+  try {
+    const got = await srvCall(conn, kind === 'draft' ? { action: 'getDraft', draftId: id } : { action: 'report', reportId: id });
+    const rec = JSON.parse(got.full); _svGot = got;
+    const d = rec.inspData || {}, its = rec.items || [];
+    document.getElementById('srvViewTitle').textContent = (d.truckNo || rec.truckNo || '') + (kind === 'draft' ? ' · Draft' : ' · ' + (rec.reportNum || d.reportNum || ''));
+    const fails = its.filter(x => x.status === 'fail');
+    const bank = (rec.photoBank || []).filter(p => p && p.src && p.assignedTo == null);
+    const sigs = arr => (arr || []).map(p => typeof p === 'string' ? p : (p && p.src)).filter(x => typeof x === 'string' && x.startsWith('ayn-sig:'));
+    let html = `<div class="sview-card"><div class="sx-n">${esc(d.vehType || rec.vehType || '')}</div>
+      <div class="sx-s">${esc(d.inspectorName || '')}${d.driverName && d.driverName !== '—' ? ' · Driver ' + esc(d.driverName) : ''}${d.date ? ' · ' + esc(prevDay(d.date)) : ''}</div>
+      <div class="sx-f">${fails.length ? fails.length + ' issue' + (fails.length === 1 ? '' : 's') : 'No issues recorded'}</div></div>`;
+    html += fails.map((it, k) => { const ss = sigs(it.photos); return `<div class="sview-card"><div class="sx-n">${k + 1}. ${esc(it.name)}</div><div class="sx-s">${esc(it.section || '')}</div>
+      ${it.note ? `<div class="sx-f">${esc(it.note)}</div>` : ''}
+      ${ss.length ? `<div class="sx-p" data-sigs="${esc(ss.join(' '))}"></div><button type="button" onclick="srvViewPhotos(this)">Show ${ss.length} photo${ss.length === 1 ? '' : 's'}</button>` : ''}</div>`; }).join('');
+    const bs = sigs(bank);
+    if (bs.length) html += `<div class="sview-card"><div class="sx-n">Photo Bank (not yet on a point)</div><div class="sx-p" data-sigs="${esc(bs.join(' '))}"></div><button type="button" onclick="srvViewPhotos(this)">Show ${bs.length} photo${bs.length === 1 ? '' : 's'}</button></div>`;
+    body.innerHTML = html;
+  } catch (e) { body.innerHTML = `<div class="sview-card">Could not open it: ${esc(e.message || String(e))}</div>`; }
+}
+async function srvViewPhotos(btn) {
+  const conn = srvConn(), box = btn.previousElementSibling; if (!conn || !box || !_svGot) return;
+  btn.disabled = true; btn.textContent = 'Loading photos…';
+  const sigs = (box.dataset.sigs || '').split(' ').filter(Boolean);
+  for (const s of sigs) {
+    const ph = _svGot.photos[s.slice(8)];
+    if (!ph || ph.archived) continue;
+    try { const j = await srvCall(conn, { action: 'photo', id: ph.id }); const im = document.createElement('img'); im.alt = 'Photo'; im.src = imgSrc('data:' + j.mime + ';base64,' + j.data); box.appendChild(im); } catch (e) {}
+  }
+  btn.remove();
+}
+function srvViewClose() { document.getElementById('srvView').hidden = true; _svGot = null; }
+if (typeof window !== 'undefined') window.addEventListener('load', () => setTimeout(() => srvStatusRefresh(false), 5000));
+
 function srvDisconnect() {
   if (!confirm('Stop sending reports to the dashboard from this phone?\n\nReports already on the dashboard stay there.')) return;
   [SRV_QUEUE, SRV_STATE].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
@@ -9157,6 +9494,7 @@ function srvRender() {
       else if (n) t += ' ' + n + ' waiting' + (navigator.onLine ? '.' : ', will send when online.');
       else if (st.last) t += ' Up to date, last sent ' + (typeof gdWhen === 'function' ? gdWhen(st.last) : st.last) + '.';
       if (st.error) t += ' Last try failed: ' + st.error;
+      if (st.draftsOff) t += ' To share drafts between phones, update the server code (version 6).';
       // v58: name reports the server keeps refusing, so they are not silently stuck.
       const stuck = Object.entries(srvJson('aynServerFails', {})).filter(([, c]) => c >= 3).length;
       if (stuck) t += ' ' + stuck + ' report' + (stuck > 1 ? 's' : '') + ' could not be accepted by the server after several tries; the others are sent normally.';
@@ -9242,6 +9580,7 @@ async function renderPrevOnCard() {
   const p = await findPrevReport(plate, null, null);
   if (my !== _prevReq) return;
   box.style.display = 'block';
+  renderSrvOnCard();   // v66: what other phones have done on this vehicle
   if (!p) { box.innerHTML = '<div class="pv-h"><span class="pv-dot new"></span>First inspection of this vehicle on this phone</div>'; return; }
   const n = p.fails.length;
   box.innerHTML = `<div class="pv-h"><span class="pv-dot ${n ? 'bad' : 'ok'}"></span>Last inspected <b>${esc(prevDay(p.date))}</b></div>
@@ -9356,6 +9695,10 @@ const BACK_LAYERS = [
   ['modal',           () => { const m = document.getElementById('modal'); if (m) m.hidden = true; }]
 ];
 function backOpenLayer() {
+  { const pe = document.getElementById('photoEd'); if (pe && !pe.hidden) return () => pedClose(); }   // v66: photo editor
+  { const sv = document.getElementById('srvView'); if (sv && !sv.hidden) return () => srvViewClose(); }   // v66
+  { const dc = document.getElementById('draftChoice'); if (dc && dc.classList.contains('show')) return () => dc.classList.remove('show'); }   // v65
+  { const sn = document.getElementById('savedNote'); if (sn && sn.classList.contains('show')) return () => sn.classList.remove('show'); }   // v65
   for (const [id, close] of BACK_LAYERS) {
     const e = document.getElementById(id);
     if (e && e.classList.contains('open')) return close;
