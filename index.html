@@ -2402,7 +2402,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '68';
+const APP_VERSION = '69';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -9362,6 +9362,8 @@ async function srvSync(fromTap) {
   if (!navigator.onLine) { srvRender(); return; }
   srv.busy = true; srv.again = false; srvRender();
   const st = srvJson(SRV_STATE, {}); let sent = 0;
+  // v69: drafts made before drafts were shared (v66) were never sent; send each one once.
+  try { if (!localStorage.getItem('aynDraftSeed')) { const q0 = srvJson(SRV_QUEUE, {}); (((await window.storage.list('draft:')) || {}).keys || []).forEach(k => { if (!q0[k]) q0[k] = 1; }); srvSave(SRV_QUEUE, q0); localStorage.setItem('aynDraftSeed', '1'); } } catch (e) {}
   // v58: each report is sent on its own. One report the server refuses no longer
   // blocks the others; it is counted and shown in Settings. A lost connection
   // stops the pass (the next try comes by itself).
@@ -9464,12 +9466,18 @@ async function srvConnect() {
   await setSecret('srv', code);
   try { localStorage.setItem('aynSrvEverConn', '1'); } catch (e) {}
   if (inp) inp.value = '';
-  // Send every finished report already on this phone.
-  const list = await window.storage.list('insp:');
-  const q = srvJson(SRV_QUEUE, {}); (list.keys || []).forEach(k => { q[k] = 1; });
-  try { ((await window.storage.list('draft:')).keys || []).forEach(k => { q[k] = 1; }); } catch (e) {}   // v66
+  // Send every finished report already on this phone, if wanted.
+  // v69: ask first, so a second device (a desktop with old test reports) does not fill the dashboard.
+  const list = await window.storage.list('insp:'), dl = await window.storage.list('draft:').catch(() => ({ keys: [] }));
+  const nR = (list.keys || []).length, nD = (dl.keys || []).length;
+  let send = true;
+  if (nR || nD) send = confirm('Connected.\n\nThis device has ' + [nR ? nR + ' saved report' + (nR === 1 ? '' : 's') : '', nD ? nD + ' draft' + (nD === 1 ? '' : 's') : ''].filter(Boolean).join(' and ') +
+    '. Send ' + (nR + nD === 1 ? 'it' : 'them') + ' to your dashboard and server too?\n\nOK sends them. Cancel keeps them on this device only.');
+  const q = srvJson(SRV_QUEUE, {});
+  if (send) { (list.keys || []).forEach(k => { q[k] = 1; }); (dl.keys || []).forEach(k => { q[k] = 1; }); }
   srvSave(SRV_QUEUE, q);
-  showToast('Connected. Sending your reports…');
+  try { localStorage.setItem('aynDraftSeed', '1'); } catch (e) {}
+  showToast(send && (nR || nD) ? 'Connected. Sending…' : 'Connected');
   srvRender(); srvSync(true);
 }
 
@@ -9534,7 +9542,7 @@ async function svLoadServerDrafts(local) {
     const j = await srvCall(conn, { action: 'drafts' });
     const list = (j.drafts || []).filter(d => !local.has(d.draftId)).sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt)));
     if (!document.body.contains(box)) return;
-    if (!list.length) { box.innerHTML = ''; return; }
+    if (!list.length) { box.innerHTML = '<div class="sv-month">On the server</div><div class="sv-empty">No drafts from other devices on the server yet. A phone sends its drafts when it is connected and online.</div>'; return; }
     const n = x => Math.max(0, Math.floor(Number(x) || 0));
     box.innerHTML = '<div class="sv-month">On the server · from other devices</div>' + list.map(d => {
       const q = [d.plate, d.vehType].join(' ').toLowerCase().replace(/\s+/g, '');
@@ -9545,7 +9553,7 @@ async function svLoadServerDrafts(local) {
         <div class="sv-acts"><button class="sv-btn pri drawer-action-btn" data-action="open-srv-draft" data-id="${esc(d.draftId)}">Open</button></div></div>`;
     }).join('');
     const sq = (document.getElementById('svSearch') || {}).value; if (sq) svFilter(sq);
-  } catch (e) { box.innerHTML = /Not allowed/i.test(String(e && e.message)) ? '<div class="sv-empty">To open drafts from other devices here, update the server code (version 8).</div>' : ''; }
+  } catch (e) { box.innerHTML = '<div class="sv-month">On the server</div><div class="sv-empty">' + (/Not allowed/i.test(String(e && e.message)) ? 'To open drafts from other devices here, update the server code (version 8) and deploy a new version.' : 'Could not reach the server: ' + esc(plainErr(e))) + '</div>'; }
 }
 async function srvOpenDraft(draftId, btn) {
   const conn = srvConn(); if (!conn) return;
