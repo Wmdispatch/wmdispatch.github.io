@@ -1743,6 +1743,17 @@
       </div>
 
       <div class="sheet-sec">
+        <h4>Saved list</h4>
+        <div class="toggle-row-ui">
+          <div class="toggle-info">
+            <div class="toggle-label-text">Sort reports by time made</div>
+            <div class="toggle-sub-text">Off: under each day, reports are listed by report number, highest first. On: the last report made is on top.</div>
+          </div>
+          <div class="toggle-ui" id="setSortTimeUI" onclick="setSortTime(!svSortTime())" data-on="false"><div class="toggle-ui-knob"></div></div>
+        </div>
+      </div>
+
+      <div class="sheet-sec">
         <h4>Photo Bank</h4>
         <div class="toggle-row-ui">
           <div class="toggle-info">
@@ -2415,7 +2426,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '76';
+const APP_VERSION = '77';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -2989,12 +3000,14 @@ const PLANT_IDS = ['skid_loader','excavator','jcb','wheel_loader','forklift'];
 
 // v74: driver / operator PPE, the same points on every vehicle
 const PPE_POINTS = ["Safety Shoes Worn (Steel Toe, Good Condition)", "Reflective Vest / Coverall Worn", "Safety Helmet Available", "Safety Glasses Available", "Work Gloves Available", "Face Mask / Dust Mask Available (Dusty Sites)"];
+// v77: smoking / tobacco, door space
+const SMOKE_POINTS = ["No Cigarettes Inside Cabin", "No Tobacco Inside Cabin", "No Lighter or Matches Inside Cabin", "No Signs of Smoking Inside Cabin (Ash, Smell, Burn Marks)", "Nothing Kept in Door Pockets / Door Space"];
 const COMMON_ROAD = [
-  { section: "Lights & Exterior", items: ["Headlights (Low & High Beam)", "Tail Lights & Brake Lights", "Indicators / Turn Signals", "Hazard Lights", "Reverse Light & Reverse Alarm", "Reflectors & Side Markers", "Windshield (Cracks / Damage)", "Side Mirrors (Both Sides)", "Body Damage / Dents", "Mudguards / Mud Flaps (Fitted, Secure, Undamaged)"] },
+  { section: "Lights & Exterior", items: ["Headlights (Low & High Beam)", "Tail Lights & Brake Lights", "Indicators / Turn Signals", "Hazard Lights", "Reverse Light & Reverse Alarm", "Reflectors & Side Markers", "Windshield (Cracks / Damage)", "Side Mirrors (Both Sides)", "Body Damage / Dents", "Mudguards / Mud Flaps (Fitted, Secure, Undamaged)", "Body Free of Rust / Corrosion", "Footsteps / Access Steps Clean & Undamaged"] },
   { section: "Tyres & Wheels", items: ["Front Tyre Condition & Pressure", "Rear Tyre Condition & Pressure", "Spare Tyre Available", "Wheel Nuts / Lug Tightness", "Tyre Tread Depth OK"] },
   { section: "Engine & Fluids", items: ["Engine Oil Level", "Coolant Level", "Brake Fluid Level", "No Oil / Fluid Leaks", "No Diesel / Fuel Leakage from Tank or Lines", "Battery Terminal Covers Fitted (No Exposed Terminals)"] },
   { section: "Brakes & Steering", items: ["Foot Brake Function", "Hand / Parking Brake", "Steering Play (Not Excessive)", "Air Brake System (if applicable)"] },
-  { section: "Cab Interior", items: ["Cabin Doors (Inside & Outside)", "Door Windows & Handles", "Seat Belt (Driver)", "Horn Working", "Wipers Working", "Dashboard Warning Lights (None Active)", "No Items Placed on Dashboard", "Gear Lever / Gear Selector Condition & Operation OK", "No Medicines in Cabin Without a Valid Prescription", "Documents: Istimara / Insurance", "Driver License Valid"] },
+  { section: "Cab Interior", items: ["Cabin Doors (Inside & Outside)", "Door Windows & Handles", "Seat Belt (Driver)", "Horn Working", "Wipers Working", "Dashboard Warning Lights (None Active)", "No Items Placed on Dashboard", "Gear Lever / Gear Selector Condition & Operation OK", "No Medicines in Cabin Without a Valid Prescription", ...SMOKE_POINTS, "Documents: Istimara / Insurance", "Driver License Valid"] },
   { section: "Safety Items", items: ["Fire Extinguisher Present & Valid (Fully Charged)", "Fire Extinguisher — Service 6 Months Sticker Placed & Within Timeline", "Fire Extinguisher — Monthly Inspection Tag Present & Current Month Inspected", "Reflective Triangles in Vehicle", "Safety Cones / Wheel Chocks", "First Aid Kit Present", "Safety Guards Properly Fixed (Not Tied with Rope or Wire)"] },
   { section: "Driver PPE", items: PPE_POINTS },
   { section: "Safety Stickers & Signs", items: [
@@ -3006,17 +3019,17 @@ const COMMON_ROAD = [
     "Side Marker / Clearance Lights — Functional (Long Vehicles, for Night Visibility)",
     "Reflective Tape / Strips on Body — Present & In Good Condition",
   ]},
-  { section: "Cleanliness", items: ["Cabin Interior Clean (No Litter or Debris)", "Windshield & Windows Clean (No Obstructions)", "Dashboard & Controls Free of Dust & Dirt", "No Food Items Left Inside Cabin", "Driver Seat Clean", "Cabin Floor Area — Clean, No Dust or Dirt", "Cabin Organised — Items Not Spread Around", "Cabin Door Panels Inside Clean (No Dust or Dirt)", "Exterior Body Clean (No Mud or Grime Buildup)", "Mirrors Clean & Clear Visibility", "No Waste or Rubbish in Load Area / Bed", "Fuel Cap Area Clean (No Spills)"] },
+  { section: "Cleanliness", items: ["Cabin Interior Clean (No Litter or Debris)", "Windshield & Windows Clean (No Obstructions)", "Dashboard & Controls Free of Dust & Dirt", "No Food Items Left Inside Cabin", "Driver Seat Clean", "Cabin Floor Area — Clean, No Dust or Dirt", "Cabin Organised — Items Not Spread Around", "Cabin Door Panels Inside Clean (No Dust or Dirt)", "No Fluid Spill Inside Cabin", "No Fluid Spill on Exterior Body", "Exterior Body Clean (No Mud or Grime Buildup)", "Mirrors Clean & Clear Visibility", "No Waste or Rubbish in Load Area / Bed", "Fuel Cap Area Clean (No Spills)"] },
 ];
 
 const COMMON_PLANT = [
   { section: "Engine & Fluids", items: ["Engine Oil Level", "Coolant Level", "Hydraulic Oil Level", "Fuel Level (Adequate for Shift)", "No Oil / Hydraulic Fluid Leaks", "No Diesel / Fuel Leakage from Tank or Lines", "Battery Terminal Covers Fitted (No Exposed Terminals)"] },
   { section: "Lights & Signals", items: ["Work Lights (Front & Rear)", "Hazard / Strobe Light Functioning", "Reverse Alarm / Backup Alarm Working", "Horn Functioning"] },
-  { section: "Cab & Operator Safety", items: ["ROPS / FOPS Structure (No Damage)", "Cabin Doors (Inside & Outside)", "Door Windows & Handles", "Seat Belt Functional", "Operator Seat (Secure & Adjusted)", "Controls Labelled & Functioning", "Dashboard Warning Lights (None Active)", "No Items Placed on Dashboard or Control Panel", "No Medicines in Cabin Without a Valid Prescription", "Gear Lever / Selector Condition & Operation OK", "Windows / Mirrors Clean & Undamaged"] },
+  { section: "Cab & Operator Safety", items: ["ROPS / FOPS Structure (No Damage)", "Cabin Doors (Inside & Outside)", "Door Windows & Handles", "Seat Belt Functional", "Operator Seat (Secure & Adjusted)", "Controls Labelled & Functioning", "Dashboard Warning Lights (None Active)", "No Items Placed on Dashboard or Control Panel", "No Medicines in Cabin Without a Valid Prescription", ...SMOKE_POINTS, "Gear Lever / Selector Condition & Operation OK", "Windows / Mirrors Clean & Undamaged"] },
   { section: "Brakes & Travel", items: ["Service Brake Functional", "Parking Brake / Travel Lock Engaged", "Neutral / Deadman Control OK", "No Excessive Drive System Noise"] },
-  { section: "Safety & Compliance", items: ["Fire Extinguisher Present & Valid (Fully Charged)", "Safety Decals / Warning Labels Present", "Daily Log / Machine Hours Recorded", "Machine Registration / Certificate Valid", "Operator License / Competency Card Valid", "Safety Guards Properly Fixed (Not Tied with Rope or Wire)"] },
+  { section: "Safety & Compliance", items: ["Fire Extinguisher Present & Valid (Fully Charged)", "Safety Decals / Warning Labels Present", "Daily Log / Machine Hours Recorded", "Machine Registration / Certificate Valid", "Operator License / Competency Card Valid", "Safety Guards Properly Fixed (Not Tied with Rope or Wire)", "Body Free of Rust / Corrosion"] },
   { section: "Operator PPE", items: PPE_POINTS },
-  { section: "Cleanliness", items: ["Operator Cab Interior Clean (No Litter)", "Cabin Floor Area — Clean, No Dust or Dirt", "Cabin Organised — Items Not Spread Around", "Cabin Door Panels Inside Clean (No Dust or Dirt)", "Windshield & Windows Clean", "Controls & Dashboard Free of Dust / Dirt", "Machine Exterior — No Excessive Mud or Debris", "No Oil or Grease on Steps / Handrails (Slip Hazard)", "No Waste Left in / Around Machine"] },
+  { section: "Cleanliness", items: ["Operator Cab Interior Clean (No Litter)", "Cabin Floor Area — Clean, No Dust or Dirt", "Cabin Organised — Items Not Spread Around", "Cabin Door Panels Inside Clean (No Dust or Dirt)", "Windshield & Windows Clean", "Controls & Dashboard Free of Dust / Dirt", "Machine Exterior — No Excessive Mud or Debris", "No Oil or Grease on Steps / Handrails (Slip Hazard)", "Footsteps / Access Steps Clean & Undamaged", "No Fluid Spill Inside Cabin", "No Fluid Spill on Exterior Body", "No Waste Left in / Around Machine"] },
 ];
 
 // ─── STATE ───────────────────────────────────────────────────────────────────
@@ -3943,6 +3956,8 @@ function searchItems(query) {
 // photoBank = array of { src: dataUrl, assignedTo: itemIndex or null }
 let photoBank = [];
 let pbKeep = (() => { try { return localStorage.getItem('aynPbKeep') === '1'; } catch (e) { return false; } })();   // v74, off by default
+function svSortTime() { try { return localStorage.getItem('aynSortTime') === '1'; } catch (e) { return false; } }   // v77
+function setSortTime(on) { try { if (on) localStorage.setItem('aynSortTime', '1'); else localStorage.removeItem('aynSortTime'); } catch (e) {} renderAppSettings(); }
 function setPbKeep(on) { pbKeep = !!on; try { if (pbKeep) localStorage.setItem('aynPbKeep', '1'); else localStorage.removeItem('aynPbKeep'); } catch (e) {} renderAppSettings(); }
 
 function openPhotoBank() {
@@ -4992,6 +5007,11 @@ function reportYear() {
   const d = (typeof inspData !== 'undefined' && inspData && inspData.date) ? new Date(inspData.date) : new Date();
   return isNaN(d) ? new Date().getFullYear() : d.getFullYear();
 }
+function _getReportConfigFor(rec) {   // v77: the number prefix of a saved report (its own year and group)
+  const d = rec.inspData || {}, y = new Date(d.date || rec.date || Date.now());
+  const grp = LIGHT_IDS.includes(d.vehId) ? 'LV' : (PLANT_IDS.includes(d.vehId) ? 'PE' : 'HV');
+  return (reportCode() ? reportCode() + '-' : '') + grp + '-' + (isNaN(y) ? new Date().getFullYear() : y.getFullYear()) + '-';
+}
 function _getReportConfig(vehId) {
   const grp = LIGHT_IDS.includes(vehId) ? 'LV' : (PLANT_IDS.includes(vehId) ? 'PE' : 'HV');
   const y = reportYear(), code = reportCode();
@@ -5003,6 +5023,18 @@ function peekNextReportNumber(vehId) {
   const { prefix, storageKey } = _getReportConfig(vehId);
   const counter = parseInt(localStorage.getItem(storageKey) || '0') + 1;
   return prefix + String(counter).padStart(4, '0');
+}
+
+// v77: report numbers from the server.
+const NUM_PENDING = 'Number pending';
+async function srvNextNumber(prefix) {
+  const conn = srvConn();
+  if (!conn || !navigator.onLine) return {};
+  try {
+    const j = await Promise.race([srvCall(conn, { action: 'nextNumber', prefix }), new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { net: true })), 10000))]);
+    if (j && j.reportNum) { bumpCounterFor(j.reportNum); return { num: j.reportNum }; }
+  } catch (e) { if (/Not allowed/i.test(String(e && e.message))) return { oldServer: true }; }
+  return {};
 }
 
 // v67 (A-9): keys deleted on this phone, so a restore from Drive does not bring them back.
@@ -5283,12 +5315,20 @@ async function generateReportFromFormat() {
       // v68: numbers used on other devices are taken into account before choosing this one.
       if (srvConn() && navigator.onLine) await Promise.race([srvStatusRefresh(true), new Promise(r => setTimeout(r, 5000))]);
     }
-    let planned = peekNextReportNumber(inspData.vehId);
-    if (!editing && !inspData.reportNumOverride) {   // v67 (A-4/E-6): skip any number already used
+    let planned = peekNextReportNumber(inspData.vehId), numPending = false;
+    // v77: with the server connected, the server gives the number (one list for all phones, in order).
+    // No internet: the report says "Number pending" and gets its number when it is sent.
+    if (!editing && !inspData.reportNumOverride && srvConn()) {
+      const got = await srvNextNumber(_getReportConfig(inspData.vehId).prefix);
+      if (got.num) planned = got.num;
+      else if (!got.oldServer) { planned = NUM_PENDING; numPending = true; }
+    }
+    if (!editing && !inspData.reportNumOverride && !numPending && !srvConn()) {   // v67 (A-4/E-6): skip any number already used
       for (let g = 0; g < 50 && await reportNumberExists(planned); g++) { commitReportNumber(inspData.vehId); planned = peekNextReportNumber(inspData.vehId); }
     }
     const reportNum = editing ? inspData.reportNum : (inspData.reportNumOverride || planned);   // v65: a number changed before generating is used
     inspData.reportNum = reportNum;
+    if (!editing) { if (numPending && reportNum === NUM_PENDING) inspData.numPending = true; else delete inspData.numPending; }
     inspData.format = fmt;
     inspData.showTime = !!showTimeInReport;   // v29: freeze the date/time choice into the record
     inspData.vehicleRating = vehicleRating;   // v30: freeze the ratings into the record
@@ -5306,7 +5346,7 @@ async function generateReportFromFormat() {
     await saveCurrentInspection(reportNum, editing ? _editingKey : undefined);
 
     // Commit the counter only after the save succeeded.
-    if (!editing && reportNum === planned) commitReportNumber(inspData.vehId);
+    if (!editing && reportNum === planned && !numPending && reportNum === peekNextReportNumber(inspData.vehId)) commitReportNumber(inspData.vehId);
     bumpCounterFor(reportNum);   // v67
     delete inspData.reportNumOverride;
     if (editing) { _editingKey = null; editStripRender(); }
@@ -5491,11 +5531,11 @@ async function editDriverName() {
 function renderFmtNum() {
   const el = document.getElementById('fmtNumVal'); if (!el || !inspData || !inspData.vehId) return;
   const editing = !!(_editingKey && inspData.id === _editingKey);
-  el.textContent = editing ? (inspData.reportNum || '') : (inspData.reportNumOverride || peekNextReportNumber(inspData.vehId));
+  el.textContent = editing ? (inspData.reportNum || '') : (inspData.reportNumOverride || (srvConn() ? 'Next number from the server' : peekNextReportNumber(inspData.vehId)));   // v77
 }
 async function editPlannedNumber() {
   const editing = !!(_editingKey && inspData.id === _editingKey);
-  const cur = document.getElementById('fmtNumVal').textContent;
+  const cur = editing ? (inspData.reportNum || '') : (inspData.reportNumOverride || peekNextReportNumber(inspData.vehId));   // v77
   const v = prompt('Report number:', cur);
   if (v === null) return;
   const t = v.trim(); if (!t) { showToast('Report number cannot be empty'); return; }
@@ -5520,11 +5560,11 @@ async function editSavedNumber(key) {
       if (used && !confirm('Report number "' + t + '" is already used by another report.\n\nUse it anyway?')) return;
     }
     const old = rec.reportNum;
-    rec.reportNum = t; if (rec.inspData) rec.inspData.reportNum = t;
+    rec.reportNum = t; if (rec.inspData) { rec.inspData.reportNum = t; delete rec.inspData.numPending; }   // v77
     if (old && old !== t) { rec.numHistory = (Array.isArray(rec.numHistory) ? rec.numHistory : []).concat([{ from: old, to: t, at: new Date().toISOString() }]); }   // v67 (E-7), kept in the data only
     await window.storage.set(key, JSON.stringify(rec));
     bumpCounterFor(t);
-    if (inspData && inspData.id === key) inspData.reportNum = t;
+    if (inspData && inspData.id === key) { inspData.reportNum = t; delete inspData.numPending; }
     renderDrawer(); showToast('Report number updated to ' + t);
   } catch (e) { showToast('Could not change the report number'); }
 }
@@ -5743,7 +5783,10 @@ async function renderDrawer() {
       try { const r = await window.storage.get(key); if (r && r.value) { const p = JSON.parse(r.value); if (p && p.id) saved.push(p); } }
       catch (e) { console.warn('Skipping corrupted record:', key, e); }
     }
-    saved.sort((a, b) => (new Date(b.date || 0) - new Date(a.date || 0)) || String(b.id).localeCompare(String(a.id)));
+    // v77: newest day first; inside a day by report number, high to low (or by time made, from Settings).
+    const dayOf = r => String(r.date || '').slice(0, 10), numOf = r => { if (r.numPending || (r.inspData && r.inspData.numPending)) return Infinity; const m = /(\d+)$/.exec(String(r.reportNum || '')); return m ? parseInt(m[1], 10) : -1; };
+    const madeAt = r => String(r.savedAt || r.createdAt || r.id || '');
+    saved.sort((a, b) => dayOf(b).localeCompare(dayOf(a)) || (svSortTime() ? madeAt(b).localeCompare(madeAt(a)) : (numOf(b) - numOf(a))) || String(b.id).localeCompare(String(a.id)));
     // v67 (F-3): drafts are read in full only when their tab is open; the Reports tab needs the count.
     const drafts = svTab === 'drafts' ? await loadDrafts() : null;
     let draftCount = drafts ? drafts.length : 0;
@@ -6279,6 +6322,7 @@ function renderAppSettings() {
   const io = document.getElementById('setIssuesOnlyUI');
   if (io) io.setAttribute('data-on', issuesOnly ? 'true' : 'false');
   const pk = document.getElementById('setPbKeepUI'); if (pk) pk.setAttribute('data-on', pbKeep ? 'true' : 'false');   // v74
+  const stu = document.getElementById('setSortTimeUI'); if (stu) stu.setAttribute('data-on', svSortTime() ? 'true' : 'false');   // v77
   const an = document.getElementById('setAutoNotesUI');
   if (an) an.setAttribute('data-on', autoIssueNotes ? 'true' : 'false');
   document.querySelectorAll('#noteLinesSeg .seg-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.val, 10) === issueNoteLines));
@@ -9534,6 +9578,21 @@ async function srvSync(fromTap) {
             if (/Not allowed/i.test(String(e && e.message))) st.draftsOff = true; else throw e;
           }
         } else {
+          // v77: a report made without internet gets its number from the server before it is sent.
+          if (rec.inspData && rec.inspData.numPending) {
+            const got = await srvNextNumber(_getReportConfigFor(rec));
+            if (!got.num) { if (got.oldServer) { rec.inspData.numPending = false; } else throw Object.assign(new Error('No number yet'), { net: true }); }
+            else {
+              rec.reportNum = got.num; rec.inspData.reportNum = got.num; delete rec.inspData.numPending;
+              await restoreWrite(key, JSON.stringify(rec), { srv: true });
+              if (typeof inspData !== 'undefined' && inspData && inspData.id === key) {
+                inspData.reportNum = got.num; delete inspData.numPending;
+                if (document.getElementById('screen-report').classList.contains('active')) buildReport(selectedFormat);
+              }
+              showToast('Report number given: ' + got.num);
+              if (document.getElementById('savedDrawer').classList.contains('open')) renderDrawer();
+            }
+          }
           let res = await srvCall(conn, { action: 'submit', report: srvPayload(rec, false) });
           if (res.need && res.need.length) res = await srvCall(conn, { action: 'submit', report: srvPayload(rec, true) });
           const s2 = srvJson(SRV_SENT, {});
