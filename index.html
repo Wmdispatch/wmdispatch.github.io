@@ -815,6 +815,13 @@
   /* ── v26: comprehensive combined report overlay ── */
   #comboOverlay { position: fixed; inset: 0; z-index: 500; background: var(--bg); overflow-y: auto; display: none; -webkit-overflow-scrolling: touch; }
   #comboOverlay.open { display: block; }
+  .dw-ov { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:10050; display:flex; align-items:flex-end; justify-content:center; }
+  .dw-box { background:var(--card,#fff); width:100%; max-width:480px; border-radius:18px 18px 0 0; padding:18px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .dw-box h3 { margin:0 0 12px; font-size:16px; }
+  .dw-b { display:block; width:100%; text-align:left; background:none; border:1px solid var(--border,#ddd); border-radius:12px; padding:12px; margin-bottom:10px; font:inherit; color:inherit; }
+  .dw-b b { display:block; font-size:14.5px; } .dw-b span { display:block; font-size:12.5px; color:var(--muted,#667); margin-top:3px; }
+  .dw-b:disabled { opacity:.5; } .dw-red b { color:#c62828; }
+  .dw-c { width:100%; background:none; border:0; padding:10px; font:inherit; font-weight:700; color:var(--accent,#0d6e5a); }
   .pv-pri { font-style:normal; display:inline-block; font-size:10.5px; font-weight:800; border-radius:5px; padding:0 6px; margin-left:4px; color:#fff; vertical-align:middle; }
   .pv-pri.High { background:#d43b3b; } .pv-pri.Medium { background:#e07b00; } .pv-pri.Low { background:#5b8def; }
   .pv-more button { background:none; border:none; padding:6px 0; font:inherit; font-weight:700; color:var(--accent); min-height:36px; cursor:pointer; }
@@ -2505,7 +2512,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '80';
+const APP_VERSION = '81';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -6342,9 +6349,14 @@ async function deleteSaved(storageKey) {
   let label = 'this report';
   try { const r = await window.storage.get(storageKey); const x = r && r.value && JSON.parse(r.value); if (x) label = 'report ' + (x.reportNum || '') + (x.truckNo ? ' (' + x.truckNo + ')' : ''); } catch (e) {}
   const online = typeof srvConn === 'function' && !!srvConn() && storageKey.startsWith('insp:');
-  if (!confirm('Delete ' + label + '?\n\nIt is removed from this phone' + (online ? ' and from your dashboard' : '') + '. This cannot be undone.')) return;   // v58 (D-11)
+  let where = 'all';
+  if (online) {   // v81: keep the server copy so the vehicle's history stays (last inspection card, tags, dashboard)
+    const queued = !!srvJson(SRV_QUEUE, {})[storageKey];
+    where = await askDeleteWhere(label, queued); if (!where) return;
+  } else if (!confirm('Delete ' + label + '?\n\nIt is removed from this phone. This cannot be undone.')) return;   // v58 (D-11)
   try {
     await window.storage.delete(storageKey); noteDeleted(storageKey);
+    if (where === 'phone') { renderDrawer(); showToast('Removed from this phone. Kept on the server.'); return; }
     if (inspData && inspData.id === storageKey) { _editingKey = null; editStripRender(); newInspection(); }   // v65: the open report is closed, never saved again
     // v58 (G-7): tell the server too, so the dashboard and workshop drop it (sent when online).
     if (online) { const dq = srvJson('aynServerDeletes', {}); dq[storageKey] = 1; srvSave('aynServerDeletes', dq);
@@ -6352,6 +6364,21 @@ async function deleteSaved(storageKey) {
     renderDrawer();
     showToast('Deleted');
   } catch(e) { showToast('Could not delete'); }
+}
+
+// v81: delete choice. Resolves 'phone', 'all' or null (cancelled).
+function askDeleteWhere(label, queued) {
+  return new Promise(res => {
+    const o = document.createElement('div'); o.className = 'dw-ov';
+    o.innerHTML = `<div class="dw-box" role="dialog" aria-modal="true"><h3>Delete ${esc(label)}?</h3>
+      <button type="button" class="dw-b" data-w="phone" ${queued ? 'disabled' : ''}><b>Remove from this phone only</b>
+        <span>${queued ? 'Not sent to the server yet, so there is no copy to keep. Send it first, or delete everywhere.' : 'Frees space. The server keeps it, so the vehicle\'s last inspection and history still show.'}</span></button>
+      <button type="button" class="dw-b dw-red" data-w="all"><b>Delete everywhere</b><span>Phone, server, dashboard and workshop list. This cannot be undone.</span></button>
+      <button type="button" class="dw-c" data-w="">Cancel</button></div>`;
+    const done = w => { o.remove(); res(w || null); };
+    o.addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (b && !b.disabled) done(b.dataset.w); else if (e.target === o) done(null); });
+    document.body.appendChild(o);
+  });
 }
 
 // ─── F-03: EXPORT / IMPORT (backup) ──────────────────────────────────────────
@@ -10121,6 +10148,7 @@ async function srvStatusRefresh(force) {
     const j = await srvCall(conn, { action: 'status' });
     srvSave(SRV_STATUS, { got: Date.now(), reports: j.reports || [], drafts: j.drafts || [], done: j.done || [] });
     (j.reports || []).forEach(r => { if (r && r.reportNum) bumpCounterFor(String(r.reportNum)); });   // v68: no number used twice across devices
+    if (typeof _prevIdx !== 'undefined') { _prevIdx = null; renderPrevOnCard(); }   // v81: server copies count as earlier reports
     renderSrvOnCard();
     srvApplyDone(j.done || []);
   } catch (e) { /* old server or offline: nothing to show */ }
@@ -10134,7 +10162,7 @@ async function renderSrvOnCard() {
   const st = srvJson(SRV_STATUS, {}), want = prevPlate(plate);
   let mine = new Set();
   try { mine = new Set(((await window.storage.list('insp:')) || {}).keys || []); } catch (e) {}
-  const reps = (st.reports || []).filter(r => prevPlate(r.plate) === want && !mine.has(r.reportId)).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 3);
+  const reps = (st.reports || []).filter(r => prevPlate(r.plate) === want && !mine.has(r.reportId) && !deletedHere(r.reportId)).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 3);   // v81
   const drs = (st.drafts || []).filter(d => prevPlate(d.plate) === want && d.device !== SRV_DEVICE);
   if (!reps.length && !drs.length) { box.style.display = 'none'; return; }
   const when = x => { const d = new Date(x); return isNaN(d) ? '' : d.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); };
@@ -10272,6 +10300,18 @@ async function prevIndex() {
           });
         } catch (e) { /* skip a broken record */ }
       }
+      // v81: reports kept on the server (removed from this phone, or made on another phone).
+      // Server v11 sends their observations; older servers send none and are skipped.
+      const have = new Set(Object.values(idx).flat().map(x => x.id));
+      const st = typeof srvJson === 'function' && typeof SRV_STATUS !== 'undefined' ? srvJson(SRV_STATUS, {}) : {};
+      (st.reports || []).forEach(r => {
+        if (!r || !Array.isArray(r.fails) || have.has(r.reportId)) return;
+        const pl = prevPlate(r.plate); if (!pl) return;
+        (idx[pl] = idx[pl] || []).push({ id: r.reportId, reportNum: r.reportNum || '', date: String(r.date || '').slice(0, 10), srv: true,
+          order: String(r.date || '').slice(0, 10) + '|' + String(r.updatedAt || '') + '|' + String(r.reportId || ''), points: Number(r.points) || 0,
+          fails: r.fails.map(f => ({ name: String(f.name || ''), section: String(f.section || ''), pri: ['High', 'Medium', 'Low'].includes(f.pri) ? f.pri : '',
+            finding: String(f.finding || '') || 'Not compliant.' })) });
+      });
       Object.values(idx).forEach(l => l.sort((a, b) => b.order.localeCompare(a.order)));
     } catch (e) {}
     _prevIdx = idx; _prevBuilding = null;
@@ -10309,14 +10349,14 @@ async function renderPrevOnCard() {
   if (my !== _prevReq) return;
   box.style.display = 'block';
   renderSrvOnCard();   // v66: what other phones have done on this vehicle
-  if (!p) { box.innerHTML = '<div class="pv-h"><span class="pv-dot new"></span>No earlier report on this phone</div>'; return; }   // v67 (D-12)
+  if (!p) { box.innerHTML = '<div class="pv-h"><span class="pv-dot new"></span>No earlier report found</div>'; return; }   // v67 (D-12), v81
   const n = p.fails.length;
   // v79: every observation with its priority; no verdict words. Photos are not shown here.
   const rank = { High: 0, Medium: 1, Low: 2 };
   const fl = p.fails.slice().sort((a, b) => (rank[a.pri] ?? 3) - (rank[b.pri] ?? 3));
   const li = f => `<li><div><b>${esc(f.name)}</b>${f.pri ? ` <i class="pv-pri ${esc(f.pri)}">${esc(f.pri)}</i>` : ''}</div><span>${esc(f.finding)}</span></li>`;
   box.innerHTML = `<div class="pv-h"><span class="pv-dot ${n ? 'bad' : 'ok'}"></span>Last inspected <b>${esc(prevDay(p.date))}</b></div>
-    <div class="pv-sub">${esc(p.reportNum)} · ${n ? n + ' observation' + (n > 1 ? 's' : '') : 'no observations'}</div>` +
+    <div class="pv-sub">${esc(p.reportNum)} · ${n ? n + ' observation' + (n > 1 ? 's' : '') : 'no observations'}${p.srv ? ' · from server' : ''}</div>` +
     (n ? '<ul class="pv-list">' + fl.slice(0, 4).map(li).join('') +
          (n > 4 ? `<li class="pv-more"><button type="button" onclick="this.closest('ul').innerHTML=this.closest('ul').dataset.all">+ ${n - 4} more</button></li>` : '') + '</ul>' : '');
   const ul = box.querySelector('.pv-list'); if (ul) ul.dataset.all = fl.map(li).join('');
