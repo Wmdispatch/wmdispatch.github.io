@@ -2505,7 +2505,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '79';
+const APP_VERSION = '80';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -2579,7 +2579,7 @@ if (capOk('Printer')) {
       // so large that a report with many photos printed as a blank page.
       c.querySelectorAll('.screen:not(.active), #photoBankModal, #inappCamOverlay, #pedModal, .ped-wrap, #savedDrawer, #settingsSheet').forEach(x => x.remove());
       if (document.body.classList.contains('combo-print') || document.body.classList.contains('sum-print')) c.querySelectorAll('.screen').forEach(x => x.remove());
-      capCall('Printer', 'printHtml', { name: _printName || 'Ayn Fleet report', html: '<!doctype html>' + c.outerHTML })
+      capCall('Printer', 'printHtml', { name: _printName || 'Inspection report', html: '<!doctype html>' + c.outerHTML })
         .catch(e => { if (!/cancel/i.test(String(e && e.message))) showToast('Could not print. ' + plainErr(e)); });
     } catch (e) { showToast('Could not print'); }
   };
@@ -2626,7 +2626,7 @@ if (capOk('Filesystem')) {
     const a = e.target && e.target.closest ? e.target.closest('a[download]') : null;
     if (!a || !a.href) return;
     e.preventDefault(); e.stopPropagation();
-    let name = 'ayn-fleet-file', blob = null;
+    let name = 'inspection-file', blob = null;
     try {
       name = (a.getAttribute('download') || name).replace(/[\\/:*?"<>|]+/g, '_');
       blob = await (await fetch(a.href)).blob();
@@ -5081,7 +5081,7 @@ function reportFileName() {
   const d = (typeof inspData !== 'undefined' && inspData) || {};
   const day = (() => { const x = new Date(String(d.date || '').slice(0, 10) + 'T12:00:00'); return isNaN(x) ? '' : x.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); })();
   const n = [d.truckNo, d.vehType, day].map(v => String(v || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(v => v && v !== '—').join(' - ');
-  return n || 'Ayn Fleet report';
+  return n || 'Inspection report';
 }
 let _printName = '';
 function printWithTemplate() {
@@ -6066,7 +6066,11 @@ function buildComboReport(recs) {
 
 function printComboReport() {
   PRINT_EDGE = PRINT_EDGE_COMBO;   // v76
-  printWhenReady(document.getElementById('comboOverlay'), () => document.body.classList.add('combo-print'), () => document.body.classList.remove('combo-print'));   // v75: smaller photos
+  // v80: name the PDF; without this the browser used the page title (the app name)
+  const rg = (document.querySelector('#comboOverlay .rd-foot span:last-child') || {}).textContent || '';
+  const name = ('Fleet Inspection Summary' + (rg ? ' - ' + rg : '')).replace(/[\\/:*?"<>|]+/g, ' ').trim(), oldTitle = document.title;
+  printWhenReady(document.getElementById('comboOverlay'), () => { _printName = name; document.title = name; document.body.classList.add('combo-print'); },
+    () => { document.title = oldTitle; _printName = ''; document.body.classList.remove('combo-print'); });   // v75: smaller photos
 }
 
 // ─── v78: SUMMARY (in the app: tap a row to open its report; PDF: a summary for the manager) ──
@@ -6262,7 +6266,7 @@ function sumDocHtml(D) {
   if (D.top.length) h += '<h3>Most common issues</h3><table><tr><th>Issue</th><th class="c">Vehicles</th></tr>' + D.top.map(([n, c]) => `<tr>${td(n)}${td(c, 1)}</tr>`).join('') + '</table>';
   h += '<h3>Vehicles inspected</h3><table><tr><th>Report no.</th><th>Date</th><th>Vehicle</th><th>Type</th><th>Driver</th><th class="c">High</th><th class="c">Med</th><th class="c">Low</th><th class="c">Driver viol.</th></tr>' +
     D.reps.map(r => `<tr>${td(r.num)}${td(sumFmt(r.day))}${td(r.plate)}${td(r.type)}${td(r.driver)}${td(r.H, 1)}${td(r.M, 1)}${td(r.L, 1)}${td(r.viol.length, 1)}</tr>`).join('') + '</table>';
-  return h + '<div class="sd-foot">Ayn Fleet · Vehicle Inspection Summary</div>';
+  return h + '<div class="sd-foot">Vehicle Inspection Summary</div>';
 }
 // v79: the user's "Cleanliness and Driver Non-Compliance" format. Every vehicle with a cleanliness
 // point (any number), and every driver with a conduct point; sorted by plate.
@@ -6295,7 +6299,7 @@ function sumCleanDocHtml(D, C) {
   h += '<h3>2. Drivers Found Non-Compliant</h3>';
   h += C.drv.length ? '<table><tr><th class="c">S/N</th><th>Unit / Plate</th><th>Driver</th><th>Non-Compliance Found</th><th>Priority</th><th>Driver Rating</th></tr>' +
     C.drv.map((v, i) => `<tr>${td(i + 1, 1)}${td(v.plate)}${td(v.driver)}${td(v.list.join(', '))}<td class="t${v.pri[0]}">${v.pri}</td>${td(v.rating)}</tr>`).join('') + '</table>' : '<p>No driver found non-compliant.</p>';
-  return h + '<div class="sd-foot">Ayn Fleet · Vehicle Inspection Summary</div>';
+  return h + '<div class="sd-foot">Vehicle Inspection Summary</div>';
 }
 function printSummary() {
   const D = sumData(), name = ((SUM.fmt === 'clean' ? 'Cleanliness and Driver Summary - ' : 'Inspection Summary - ') + D.period).replace(/[\\/:*?"<>|]+/g, ' ');
