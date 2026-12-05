@@ -815,6 +815,15 @@
   /* ── v26: comprehensive combined report overlay ── */
   #comboOverlay { position: fixed; inset: 0; z-index: 500; background: var(--bg); overflow-y: auto; display: none; -webkit-overflow-scrolling: touch; }
   #comboOverlay.open { display: block; }
+  .pv-pri { font-style:normal; display:inline-block; font-size:10.5px; font-weight:800; border-radius:5px; padding:0 6px; margin-left:4px; color:#fff; vertical-align:middle; }
+  .pv-pri.High { background:#d43b3b; } .pv-pri.Medium { background:#e07b00; } .pv-pri.Low { background:#5b8def; }
+  .pv-more button { background:none; border:none; padding:6px 0; font:inherit; font-weight:700; color:var(--accent); min-height:36px; cursor:pointer; }
+  .past-tag.p-High { color:#b71c1c !important; } .past-tag.p-Medium { color:#9a5200 !important; }
+  .fmt-rate { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin:10px 0; }
+  .fmt-rate .fr-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:6px 0; } .fmt-rate .fr-l { font-size:13px; font-weight:700; min-width:118px; }
+  .fmt-rate button { min-height:38px; padding:0 12px; border-radius:19px; border:1px solid var(--border); background:var(--surface); font:inherit; font-size:13px; font-weight:600; color:var(--text); }
+  .fmt-rate button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .fmt-rate .fr-sub { font-size:11.5px; color:var(--muted); }
   /* v78: summary */
   #sumOverlay { position:fixed; inset:0; z-index:510; background:var(--bg); overflow-y:auto; display:none; -webkit-overflow-scrolling:touch; padding-bottom:28px; }
   #sumOverlay.open { display:block; }
@@ -850,6 +859,9 @@
   .sm-bar span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .sm-bar em { font-style:normal; color:var(--muted); }
   .sm-btn { display:block; width:100%; margin:14px 0 0; min-height:50px; border:none; border-radius:12px; background:var(--accent); color:#fff; font:inherit; font-weight:700; font-size:15px; }
   .sm-btn[disabled] { opacity:.5; }
+  .sm-fmt { margin-top:12px; } .sm-cnt { font-weight:800; font-size:15px; min-width:22px; text-align:center; }
+  .sm-rate { font-size:10.5px; font-weight:800; border-radius:5px; padding:1px 6px; margin-left:4px; vertical-align:middle; border:1px solid currentColor; }
+  .sm-rate.Good { color:#1d7a3e; } .sm-rate.Average { color:#9a5200; } .sm-rate.Poor { color:#c62828; }
   .dc-tag { display:inline-block; font-size:10.5px; font-weight:800; letter-spacing:.03em; color:#b71c1c; background:#fdecec; border-radius:5px; padding:1px 6px; margin-left:4px; vertical-align:middle; text-transform:uppercase; }
   .dact { width:100%; margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; } .dact-l { width:100%; font-size:12px; font-weight:700; color:var(--muted); }
   .sum-doc { display:none; }
@@ -2493,7 +2505,7 @@ if ('serviceWorker' in navigator &&
 }
 
 // v45: version shown in Settings, and a manual "Check for updates".
-const APP_VERSION = '78';
+const APP_VERSION = '79';
 // ════════════════════════════════════════════════════════════════════════
 // v54 — UPDATES INSIDE THE ANDROID APP (Capacitor + capacitor-updater)
 // ════════════════════════════════════════════════════════════════════════
@@ -3066,7 +3078,7 @@ const VEHICLES = {
 const PLANT_IDS = ['skid_loader','excavator','jcb','wheel_loader','forklift'];
 
 // v74: driver / operator PPE, the same points on every vehicle
-const PPE_POINTS = ["Safety Shoes Worn (Steel Toe, Good Condition)", "Reflective Vest / Coverall Worn", "Safety Helmet Available", "Safety Glasses Available", "Work Gloves Available", "Face Mask / Dust Mask Available (Dusty Sites)"];
+const PPE_POINTS = ["Company Uniform Worn", "Footwear / Items Kept Away from Pedals", "Safety Shoes Worn (Steel Toe, Good Condition)", "Reflective Vest / Coverall Worn", "Safety Helmet Available", "Safety Glasses Available", "Work Gloves Available", "Face Mask / Dust Mask Available (Dusty Sites)"];
 // v77: smoking / tobacco, door space
 const SMOKE_POINTS = ["No Cigarettes Inside Cabin", "No Tobacco Inside Cabin", "No Lighter or Matches Inside Cabin", "No Signs of Smoking Inside Cabin (Ash, Smell, Burn Marks)", "Nothing Kept in Door Pockets / Door Space"];
 // v78: driver points. "Conduct" is about the driver (smoking, PPE, medicine) and never goes to the workshop.
@@ -3077,7 +3089,7 @@ const DRIVER_ACTIONS = ['Advised on site', 'Verbal warning', 'Written warning', 
 function pointKind(it) {
   const n = String((it && it.name) || '');
   if (CONDUCT_RE.test(n) || PPE_POINTS.includes(n)) return 'conduct';
-  if ((it && it.section) === 'Cleanliness' || /door pockets|door space|items placed on dashboard/i.test(n)) return 'house';
+  if ((it && it.section) === 'Cleanliness' || /door pockets|door space|items placed on dashboard|footsteps/i.test(n)) return 'house';
   return '';
 }
 const COMMON_ROAD = [
@@ -3564,7 +3576,7 @@ function noteFit(i) { const t = document.getElementById('note-' + i); if (t) { t
 
 const NOTE_CATS = [
   // v67 (E-8): gas, body props and emergency stops are safety-critical, whatever other words they contain.
-  { k: 'hazard', re: /body prop|safety stay|safety guards? properly fixed|tied with (a )?rope|exposed terminals?|battery terminal covers?|\blpg\b|gas leak|gas cylinder|emergency shut-?off|emergency stop|pressure relief/i, critical: true,
+  { k: 'hazard', re: /body prop|safety stay|away from pedals|safety guards? properly fixed|tied with (a )?rope|exposed terminals?|battery terminal covers?|\blpg\b|gas leak|gas cylinder|emergency shut-?off|emergency stop|pressure relief/i, critical: true,
     chips: ['Leaking', 'Damaged', 'Not working', 'Missing', 'Not secured'],
     def: 'not compliant', act: 'Do not operate until repaired.' },
   // v78: smoking and tobacco in the cabin (driver conduct, High)
@@ -6060,7 +6072,23 @@ function printComboReport() {
 // ─── v78: SUMMARY (in the app: tap a row to open its report; PDF: a summary for the manager) ──
 const sumOpt = k => { try { return localStorage.getItem('aynSum' + k) === '1'; } catch (e) { return false; } };
 function setSumOpt(k, on) { try { if (on) localStorage.setItem('aynSum' + k, '1'); else localStorage.removeItem('aynSum' + k); } catch (e) {} renderAppSettings(); }
-const SUM = { recs: [], mode: 'day', day: '', from: '', to: '', picked: new Set(), picking: false, tab: 'veh' };
+const SUM = { recs: [], mode: 'day', day: '', from: '', to: '', picked: new Set(), picking: false, tab: 'veh', fmt: 'mgr' };
+// v79: short names for the "Cleanliness and Driver Non-Compliance" summary
+const SHORT_NAMES = [
+  [/cab(in)? interior clean/i, 'Litter/debris'], [/driver seat clean/i, 'Seat area dirty'], [/cabin floor/i, 'Floor dirty'],
+  [/cabin organi[sz]ed/i, 'Cabin not organised'], [/door panels/i, 'Door panels dirty'], [/exterior body clean/i, 'Exterior dirty'],
+  [/food items/i, 'Food in cabin'], [/fluid spill inside/i, 'Spill in cabin'], [/fluid spill on exterior/i, 'Spill on body'],
+  [/footsteps/i, 'Footstep dirty'], [/windshield & windows clean|windows clean/i, 'Windows dirty'], [/dashboard & controls free/i, 'Dashboard dusty'],
+  [/mirrors clean/i, 'Mirrors dirty'], [/waste or rubbish in load/i, 'Waste in load area'], [/fuel cap area/i, 'Fuel cap area dirty'],
+  [/door pockets|door space/i, 'Items in door space'], [/items placed on dashboard/i, 'Items on dashboard'], [/waste left in/i, 'Waste around machine'],
+  [/oil or grease on steps/i, 'Oil on steps'],
+  [/no cigarettes/i, 'Cigarette in cabin'], [/no tobacco/i, 'Tobacco in cabin'], [/lighter or matches/i, 'Lighter in cabin'],
+  [/signs of smoking/i, 'Smoking inside cabin'], [/medicines? in cabin|valid prescription/i, 'Medicine without prescription'],
+  [/safety shoes/i, 'No safety shoes'], [/reflective vest|coverall/i, 'No vest/coverall'], [/safety helmet/i, 'No helmet'],
+  [/safety glasses/i, 'No safety glasses'], [/work gloves/i, 'No gloves'], [/dust mask|face mask/i, 'No dust mask'],
+  [/away from pedals/i, 'Footwear near pedals'], [/company uniform/i, 'No uniform shirt']
+];
+const shortName = n => { for (const [re, t] of SHORT_NAMES) if (re.test(String(n))) return t; return String(n || '').split(' — ')[0].replace(/\s*\(.*$/, '').trim(); };
 const sumDayOf = r => String(r.date || (r.inspData && r.inspData.date) || '').slice(0, 10);
 const sumIso = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 const sumFmt = (d, y) => { const x = new Date(String(d).slice(0, 10) + 'T12:00:00'); return isNaN(x) ? String(d || '') : x.toLocaleDateString('en-GB', y ? { day: '2-digit', month: 'short', year: 'numeric' } : { day: '2-digit', month: 'short' }); };
@@ -6148,7 +6176,7 @@ function renderSummary() {
   }
   const D = sumData();
   document.getElementById('sumSub').textContent = D.period + ' · ' + D.reps.length + ' report' + (D.reps.length === 1 ? '' : 's');
-  let h = '';
+  let h = `<div class="sm-seg sm-fmt"><button type="button" class="${SUM.fmt === 'mgr' ? 'on' : ''}" onclick="SUM.fmt='mgr';renderSummary()">Manager summary</button><button type="button" class="${SUM.fmt === 'clean' ? 'on' : ''}" onclick="SUM.fmt='clean';renderSummary()">Cleanliness & drivers</button></div>`;
   if (sumOpt('Range') || sumOpt('Pick')) {
     const chip = (on, label, js) => `<button type="button" class="sm-chip${on ? ' on' : ''}" onclick="${js}">${label}</button>`;
     h += '<div class="sm-chips">' + chip(SUM.mode === 'day', 'One day', "SUM.mode='day';renderSummary()");
@@ -6161,6 +6189,21 @@ function renderSummary() {
     h += '</div>';
   }
   if (SUM.mode === 'day') h += `<div class="sm-day"><button type="button" onclick="sumStep(-1)" aria-label="Earlier day">‹</button><b>${esc(svDayHead(SUM.day))} · ${D.reps.length} report${D.reps.length === 1 ? '' : 's'}</b><button type="button" onclick="sumStep(1)" aria-label="Later day">›</button></div>`;
+  if (SUM.fmt === 'clean') {
+    const C = sumClean(D);
+    if (!D.reps.length) h += '<div class="sv-empty">No reports for this period.</div>';
+    else {
+      const rate = r => r ? `<span class="sm-rate ${r}">${r}</span>` : '';
+      h += `<div class="sm-h">1. Vehicles found not cleaned · ${C.veh.length}</div>` + (C.veh.length ? C.veh.map(v => `<button type="button" class="sm-row" onclick="sumOpen(${esc(JSON.stringify(v.key))})"><span class="sm-m">
+        <b>${esc(v.plate)} ${rate(v.cond)}</b><span class="sm-t">${esc(v.driver)}</span><span class="sm-v">${esc(v.list.join(', '))}</span></span><span class="sm-cnt">${v.list.length}</span><span class="sm-chev">›</span></button>`).join('') : '<div class="sv-empty">None.</div>');
+      h += `<div class="sm-h">2. Drivers found non-compliant · ${C.drv.length}</div>` + (C.drv.length ? C.drv.map(v => `<button type="button" class="sm-row" onclick="sumOpen(${esc(JSON.stringify(v.key))})"><span class="sm-m">
+        <b>${esc(v.driver)} ${rate(v.rating)}</b><span class="sm-t">${esc(v.plate)}</span><span class="sm-v"><i class="t${v.pri[0]}">${v.pri}</i> · ${esc(v.list.join(', '))}</span></span><span class="sm-chev">›</span></button>`).join('') : '<div class="sv-empty">None.</div>');
+      h += '<button type="button" class="sm-btn" onclick="printSummary()">Print or save summary as PDF</button>';
+    }
+    el.innerHTML = h;
+    document.getElementById('sumDoc').innerHTML = sumCleanDocHtml(D, C);
+    return;
+  }
   h += `<div class="sm-seg"><button type="button" class="${SUM.tab === 'veh' ? 'on' : ''}" onclick="SUM.tab='veh';renderSummary()">Vehicles ${D.reps.length}</button><button type="button" class="${SUM.tab === 'drv' ? 'on' : ''}" onclick="SUM.tab='drv';renderSummary()">Drivers ${D.t.viol}</button></div>`;
   if (!D.reps.length) h += '<div class="sv-empty">No reports for this period.</div>';
   else if (SUM.tab === 'veh') {
@@ -6221,8 +6264,41 @@ function sumDocHtml(D) {
     D.reps.map(r => `<tr>${td(r.num)}${td(sumFmt(r.day))}${td(r.plate)}${td(r.type)}${td(r.driver)}${td(r.H, 1)}${td(r.M, 1)}${td(r.L, 1)}${td(r.viol.length, 1)}</tr>`).join('') + '</table>';
   return h + '<div class="sd-foot">Ayn Fleet · Vehicle Inspection Summary</div>';
 }
+// v79: the user's "Cleanliness and Driver Non-Compliance" format. Every vehicle with a cleanliness
+// point (any number), and every driver with a conduct point; sorted by plate.
+function sumClean(D) {
+  const byPlate = (a, b) => String(a.plate).localeCompare(String(b.plate), 'en', { numeric: true });
+  const rank = { High: 3, Medium: 2, Low: 1 };
+  const veh = [], drv = [];
+  D.list.forEach(r => {
+    const d = r.inspData || {}, fails = (r.items || []).filter(it => it.status === 'fail');
+    const drvName = (d.driverName && d.driverName !== '—') ? d.driverName : 'Standby (no driver)';
+    const house = fails.filter(it => pointKind(it) === 'house'), conduct = fails.filter(it => pointKind(it) === 'conduct');
+    const uniq = a => [...new Set(a)];
+    if (house.length) veh.push({ key: r.id, plate: d.truckNo || '', driver: drvName, list: uniq(house.map(it => shortName(it.name))), cond: ratingLabel(d.vehicleRating).replace('—', '') });   // v79: the existing Overall Ratings
+    if (conduct.length) {
+      const pri = conduct.map(it => itemPriority(it)).sort((a, b) => (rank[b] || 0) - (rank[a] || 0))[0] || 'Medium';
+      drv.push({ key: r.id, plate: d.truckNo || '', driver: drvName, list: uniq(conduct.map(it => shortName(it.name))), pri, rating: ratingLabel(d.driverRating).replace('—', '') });
+    }
+  });
+  return { veh: veh.sort(byPlate), drv: drv.sort(byPlate) };
+}
+function sumCleanDocHtml(D, C) {
+  const sites = [...new Set(D.list.map(r => (r.inspData || {}).location).filter(x => x && x !== '—'))];
+  const insp = [...new Set(D.reps.map(r => r.inspector).filter(x => x && x !== '—'))].join(', ') || (localStorage.getItem('savedInspectorName') || '');
+  const td = (v, c) => `<td${c ? ' class="c"' : ''}>${esc(String(v))}</td>`;
+  let h = `<div class="sd-hd"><div><b>Vehicle Inspection Summary: Cleanliness and Driver Non-Compliance</b>
+    <small>${sites.length ? 'Site: ' + esc(sites.join(', ')) + ' | ' : ''}${SUM.mode === 'day' ? 'Inspection date' : 'Period'}: ${esc(D.period)}${insp ? ' | Inspected by: ' + esc(insp) : ''}</small></div></div>`;
+  h += '<h3>1. Vehicles Found Not Cleaned</h3>';
+  h += C.veh.length ? '<table><tr><th class="c">S/N</th><th>Unit / Plate</th><th>Driver</th><th>Cleanliness Findings</th><th class="c">No. of Points</th><th>Vehicle Condition</th></tr>' +
+    C.veh.map((v, i) => `<tr>${td(i + 1, 1)}${td(v.plate)}${td(v.driver)}${td(v.list.join(', '))}${td(v.list.length, 1)}${td(v.cond)}</tr>`).join('') + '</table>' : '<p>No vehicle found not cleaned.</p>';
+  h += '<h3>2. Drivers Found Non-Compliant</h3>';
+  h += C.drv.length ? '<table><tr><th class="c">S/N</th><th>Unit / Plate</th><th>Driver</th><th>Non-Compliance Found</th><th>Priority</th><th>Driver Rating</th></tr>' +
+    C.drv.map((v, i) => `<tr>${td(i + 1, 1)}${td(v.plate)}${td(v.driver)}${td(v.list.join(', '))}<td class="t${v.pri[0]}">${v.pri}</td>${td(v.rating)}</tr>`).join('') + '</table>' : '<p>No driver found non-compliant.</p>';
+  return h + '<div class="sd-foot">Ayn Fleet · Vehicle Inspection Summary</div>';
+}
 function printSummary() {
-  const D = sumData(), name = ('Inspection Summary - ' + D.period).replace(/[\\/:*?"<>|]+/g, ' ');
+  const D = sumData(), name = ((SUM.fmt === 'clean' ? 'Cleanliness and Driver Summary - ' : 'Inspection Summary - ') + D.period).replace(/[\\/:*?"<>|]+/g, ' ');
   const oldTitle = document.title;
   printWhenReady(document.getElementById('sumDoc'), () => { _printName = name; document.title = name; document.body.classList.add('sum-print'); },
     () => { document.title = oldTitle; _printName = ''; document.body.classList.remove('sum-print'); });
@@ -10186,7 +10262,7 @@ async function prevIndex() {
             order: String(d.date || rec.date || '') + '|' + String(rec.savedAt || rec.createdAt || '') + '|' + String(rec.id || ''),
             points: (rec.items || []).length,
             fails: (rec.items || []).filter(i => i.status === 'fail').map(i => ({
-              name: i.name, section: i.section || '',
+              name: i.name, section: i.section || '', pri: i.priority || itemPriority(i),   // v79
               finding: (String(i.note || '').split('\n').map(x => x.trim()).filter(Boolean)[0]) || 'Not compliant.'
             }))
           });
@@ -10231,10 +10307,15 @@ async function renderPrevOnCard() {
   renderSrvOnCard();   // v66: what other phones have done on this vehicle
   if (!p) { box.innerHTML = '<div class="pv-h"><span class="pv-dot new"></span>No earlier report on this phone</div>'; return; }   // v67 (D-12)
   const n = p.fails.length;
+  // v79: every observation with its priority; no verdict words. Photos are not shown here.
+  const rank = { High: 0, Medium: 1, Low: 2 };
+  const fl = p.fails.slice().sort((a, b) => (rank[a.pri] ?? 3) - (rank[b.pri] ?? 3));
+  const li = f => `<li><div><b>${esc(f.name)}</b>${f.pri ? ` <i class="pv-pri ${esc(f.pri)}">${esc(f.pri)}</i>` : ''}</div><span>${esc(f.finding)}</span></li>`;
   box.innerHTML = `<div class="pv-h"><span class="pv-dot ${n ? 'bad' : 'ok'}"></span>Last inspected <b>${esc(prevDay(p.date))}</b></div>
-    <div class="pv-sub">${esc(p.reportNum)} · ${n ? n + ' observation' + (n > 1 ? 's' : '') : 'no observations, all satisfactory'}</div>` +
-    (n ? '<ul class="pv-list">' + p.fails.slice(0, 4).map(f => `<li><b>${esc(f.name)}</b><span>${esc(f.finding)}</span></li>`).join('') +
-         (n > 4 ? `<li class="pv-more">+ ${n - 4} more</li>` : '') + '</ul>' : '');
+    <div class="pv-sub">${esc(p.reportNum)} · ${n ? n + ' observation' + (n > 1 ? 's' : '') : 'no observations'}</div>` +
+    (n ? '<ul class="pv-list">' + fl.slice(0, 4).map(li).join('') +
+         (n > 4 ? `<li class="pv-more"><button type="button" onclick="this.closest('ul').innerHTML=this.closest('ul').dataset.all">+ ${n - 4} more</button></li>` : '') + '</ul>' : '');
+  const ul = box.querySelector('.pv-list'); if (ul) ul.dataset.all = fl.map(li).join('');
 }
 
 // Format screen toggle; the choice is remembered as the default.
@@ -10296,14 +10377,17 @@ async function markPastIssues() {
   if (typeof prevIndex !== 'function' || !inspData || !inspData.truckNo) return;
   const all = ((await prevIndex())[prevPlate(inspData.truckNo)] || []).filter(r => r.id !== inspData.id).slice(0, 3);
   if (!all.length) return;
-  const last = new Set(all[0].fails.map(f => f.name)), count = {};
-  all.forEach(r => r.fails.forEach(f => { count[f.name] = (count[f.name] || 0) + 1; }));
+  // v79: the tag gives the date and priority of the last time the point had an issue.
+  const count = {}, lastF = {};
+  all.forEach(r => r.fails.forEach(f => { const k = pointKey(f.name); count[k] = (count[k] || 0) + 1; if (!lastF[k]) lastF[k] = { f, date: r.date }; }));
+  const day = d => prevDay(d).replace(/ \d{4}$/, '');
   items.forEach((it, i) => {
-    const n = count[it.name]; if (!n) return;
+    const k = pointKey(it.name), n = count[k]; if (!n) return;
     const el = document.querySelector('#item-' + i + ' .item-name'); if (!el || el.querySelector('.past-tag')) return;
-    const tag = document.createElement('span');
-    tag.className = 'past-tag' + (n > 1 ? ' rep' : '');
-    tag.textContent = n > 1 ? 'Issue in ' + n + ' of last ' + all.length : (last.has(it.name) ? 'Issue last time' : 'Issue before');
+    const L = lastF[k], tag = document.createElement('span');
+    tag.className = 'past-tag' + (n > 1 ? ' rep' : '') + (L.f.pri ? ' p-' + L.f.pri : '');
+    tag.textContent = 'Last time: ' + day(L.date) + (L.f.pri ? ' · ' + L.f.pri : '') + (n > 1 ? ' · ' + n + ' of last ' + all.length : '');
+    tag.title = L.f.finding || '';
     el.appendChild(tag);
   });
 }
